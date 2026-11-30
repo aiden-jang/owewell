@@ -163,7 +163,7 @@ export function GroupHeader({
         </form>
       ) : (
         <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-          <h1 className="flex min-w-0 flex-1 basis-56 flex-wrap items-center gap-2 font-display text-3xl font-semibold tracking-tight">
+          <h1 className="editorial-title group-title flex min-w-0 flex-1 basis-44 flex-wrap items-center gap-2 font-display text-3xl font-semibold tracking-tight">
             <span className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]">{groupName}</span>
             {archived && (
               <span className="shrink-0 rounded-full bg-surface2 px-2 py-0.5 text-xs font-medium text-muted">
@@ -177,13 +177,10 @@ export function GroupHeader({
               onClick={onInvite}
               disabled={inviteBusy || (inviteOff && !isOwner)}
               aria-label={inviteOff && isOwner ? 'Create a new invite link' : 'Invite people to this group'}
-              className="inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface2 text-sm font-medium text-ink transition hover:border-accent hover:text-accent sm:w-auto sm:px-3.5"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 px-3 rounded-full border border-line-strong bg-surface2 text-sm font-medium text-ink transition hover:border-accent hover:text-accent"
             >
-              {/* Icon-only on phones, where the header competes with a long group name for width. The
-                      aria-label above carries the meaning either way, so nothing is lost to a screen
-                      reader. */}
               <Icon name="share" size={15} />
-              <span className="hidden sm:inline">{inviteOff && isOwner ? 'New invite link' : 'Invite'}</span>
+              <span>{inviteOff && isOwner ? 'New link' : 'Invite'}</span>
             </button>
             <div className="relative">
               <button
@@ -196,7 +193,7 @@ export function GroupHeader({
                 aria-label="Group options"
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
-                className="tap grid h-9 w-9 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink"
+                className="tap grid h-11 w-11 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink"
               >
                 <Icon name="more" size={18} />
               </button>

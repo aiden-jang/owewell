@@ -2,17 +2,17 @@ import { formatMoney as fmt, participantLabels } from '@owewell/shared';
 import { PrintRecap } from '../components/PrintRecap';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { GroupShell, GroupLoadingState } from '../components/GroupShell';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ExpenseEditorSheets } from '../components/ExpenseEditorSheets';
 import { useGroupActions } from '../lib/useGroupActions';
-import { GroupActivityShortcut } from '../components/GroupActivityShortcut';
+import { Icon } from '../components/Icon';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { InviteLink } from '../components/InviteLink';
 import { GroupOutbox } from '../components/GroupOutbox';
 import { Sheet } from '../components/Sheet';
 import { AddExpenseSheet } from '../components/AddExpenseSheet';
-import { RecordPaymentForm } from '../components/RecordPaymentForm';
+import { RecordPaymentForm, type PaymentPartiesPreset } from '../components/RecordPaymentForm';
 import { SettleUpPanel } from '../components/SettleUpPanel';
 import { MembersPanel } from '../components/MembersPanel';
 import { ActivityFeed } from '../components/ActivityFeed';
@@ -38,6 +38,8 @@ export function GroupDetailPage(): ReactNode {
 function GroupDetailContent({ id }: { id: string }): ReactNode {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [query] = useSearchParams();
+  const showingBalances = query.get('view') === 'balances';
   const toast = useToast();
   const ledger = useGroupLedger(id, user?.id);
   const {
@@ -64,16 +66,10 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
   const [membersDirty, setMembersDirty] = useState(false);
   // All the viewer's groups, for the header switcher. Fetched once; the list rarely changes.
   const [allGroups, setAllGroups] = useState<GroupSummary[]>([]);
-  // A "person lens" over both the breakdown and the feed: pick a person, then how they relate to
-  // an expense — involved (paid or owe a share) / owes (a share they didn't pay) / paid. Null
-  // person = no lens. Category is a separate drill-down from the chart into the feed only.
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
-  // Held by id, not by value: an edit or a realtime refetch replaces the object in `expenses`, and the
-  // open sheet has to follow it. A deleted expense drops out of the list, which closes the sheet.
   const [detailExpenseId, setDetailExpenseId] = useState<string | null>(null);
   const visibleExpenses = expenses.filter((expense) => !pendingDeletes.has(expense.id));
-  const ledgerHasRows = settlements.length > 0 || visibleExpenses.length > 0 || pendingRows.length > 0;
-  const [paymentOpen, setPaymentOpen] = useState(false);
+  const [paymentOpen, setPaymentOpen] = useState<{ preset?: PaymentPartiesPreset } | null>(null);
   const paymentBeforeRef = useRef<Balance[] | null>(null);
 
   useEffect(() => {
@@ -119,7 +115,13 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
   // Derived rather than cleared by hand, so every path that removes a settlement gets it for free.
   const receipt = liveReceipt(paymentReceipt, settlements);
   const hasActivity = expenses.length > 0 || settlements.length > 0;
+  const needsPeople = !hasActivity && group.members.length === 1;
   const groupRecap = groupSettled && expenses.length > 0 ? buildGroupRecap(expenses, settlements) : null;
+
+  function openPayment(preset?: PaymentPartiesPreset): void {
+    paymentBeforeRef.current = balances;
+    setPaymentOpen(preset ? { preset } : {});
+  }
 
   function exportActivity(): void {
     if (!group) return;
@@ -150,7 +152,11 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
         onRename={renameGroup}
         onToggleArchive={toggleArchive}
         onDelete={deleteGroup}
-        onInvite={() => void invite.reveal()}
+        onInvite={() => {
+          void invite.reveal().then(() => {
+            requestAnimationFrame(() => document.getElementById('group-invite')?.focus());
+          });
+        }}
         inviteBusy={invite.changing}
         inviteOff={invite.sharingOff}
         onExport={exportActivity}
@@ -158,9 +164,6 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
         onOpenMembers={() => setMembersOpen(true)}
       />
 
-      {/* Above the balance, because the balance is what it makes wrong: the figure is computed by
-          the server from writes that have not reached it, and a row marked "waiting" further down
-          only explains itself if you happen to be looking at that row. */}
       <GroupOutbox
         key={user?.id}
         group={group}
@@ -174,15 +177,6 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
         }}
       />
 
-      {ledgerHasRows && (
-        <GroupActivityShortcut
-          expenses={visibleExpenses}
-          hasPending={pendingRows.length > 0}
-          onAdd={() => setSheetOpen(true)}
-          onOpen={setDetailExpenseId}
-        />
-      )}
-
       {receipt && (
         <SettlementReceipt
           receipt={receipt}
@@ -191,33 +185,119 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
         />
       )}
 
-      {/*
-       * One block, two readings. While the group still needs people this is the obvious next
-       * thing to do and says so; once they are in, it is just the link, kept around because
-       * somebody always needs it again.
-       */}
-      {invite.link && (
-        <InviteLink
-          link={invite.link}
-          copied={invite.copied}
-          changing={invite.changing}
-          onCopy={() => void invite.copy()}
-          isOwner={isOwner}
-          onRotate={() => void newShareLink()}
-          onRevoke={() => void turnOffShareLink()}
-          {...(invite.needsPeople
-            ? {
-                headline:
-                  invite.unclaimed > 0
-                    ? `Send this to ${invite.unclaimed === 1 ? 'them' : 'them all'} so they can claim their spot`
-                    : "Send this to the people you're splitting with",
-                hint:
-                  invite.unclaimed > 0
-                    ? `${invite.unclaimed === 1 ? 'One person is' : `${invite.unclaimed} people are`} in here by name only. They can view the group, then choose their name and sign in to connect its balances to their account.`
-                    : 'Add people by name first so they have a spot to connect. Anyone with the link can view the group.',
-              }
-            : {})}
+      <div className="group-overview">
+        <BalanceHero
+          groupName={group.name}
+          balances={balances}
+          expenses={expenses}
+          settlements={settlements}
+          suggested={suggested}
+          currentUserId={user?.id}
+          members={group.members}
+          onOpenMembers={() => setMembersOpen(true)}
         />
+        <div className="group-primary-actions">
+          {needsPeople && (
+            <button type="button" className="btn-gradient group-primary" onClick={() => setMembersOpen(true)}>
+              <Icon name="users" size={17} /> Add people
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            data-focus-return="add-expense"
+            className={`group-primary ${needsPeople ? 'group-secondary' : 'btn-gradient'}`}
+          >
+            <Icon name="plus" size={18} /> Add expense
+          </button>
+          {groupRecap && !showingBalances && (
+            <Link to={{ search: '?view=balances' }} className="group-primary group-secondary">
+              View recap
+            </Link>
+          )}
+        </div>
+      </div>
+
+      <nav className="group-views" aria-label="Group views">
+        <Link to={{ search: '' }} aria-current={!showingBalances ? 'page' : undefined}>
+          Activity
+        </Link>
+        <Link to={{ search: '?view=balances' }} aria-current={showingBalances ? 'page' : undefined}>
+          Balances
+        </Link>
+        <button type="button" onClick={() => setMembersOpen(true)}>
+          People
+        </button>
+      </nav>
+      <div id="group-activity" className="min-w-0" hidden={showingBalances}>
+        <ActivityFeed
+          expenses={expenses}
+          settlements={settlements}
+          members={group.members}
+          currentUserId={user?.id}
+          pendingRows={pendingRows}
+          pendingDeletes={pendingDeletes}
+          pendingEdits={pendingEdits}
+          categoryFilter={categoryFilter}
+          onCategoryFilter={setCategoryFilter}
+          onOpenExpense={setDetailExpenseId}
+          onUndoSettlement={undoSettlement}
+          breakdown={
+            <SpendBreakdown
+              expenses={visibleExpenses}
+              categoryFilter={categoryFilter}
+              onSelectCategory={setCategoryFilter}
+            />
+          }
+        />
+        {expenses.length > 0 && group.members.length > 1 && (
+          <div className="mt-5">
+            <FrontingInsight balances={balances} expenseCount={expenses.length} />
+          </div>
+        )}
+      </div>
+      <div id="group-balances" hidden={!showingBalances}>
+        {suggested.length > 0 ? (
+          <SettleUpPanel
+            group={group}
+            suggested={suggested}
+            balances={balances}
+            settling={settling}
+            onMarkPaid={(payment, method) =>
+              markPaid(payment, method, () => openPayment({ ...payment, method }))
+            }
+            viewerId={user?.id}
+            onRecordAnother={() => openPayment()}
+          />
+        ) : (
+          <p className="text-sm text-muted">
+            {hasActivity ? 'No payments left to settle.' : 'Balances appear after the first expense.'}
+          </p>
+        )}
+        {groupRecap && (
+          <WrappedRecap
+            groupName={group.name}
+            recap={groupRecap}
+            settlements={settlements}
+            memberCount={group.members.length}
+          />
+        )}
+      </div>
+
+      {invite.link && (
+        <section id="group-invite" tabIndex={-1} aria-label="Group invite link">
+          <InviteLink
+            link={invite.link}
+            copied={invite.copied}
+            changing={invite.changing}
+            onCopy={() => void invite.copy()}
+            isOwner={isOwner}
+            onRotate={() => void newShareLink()}
+            onRevoke={() => void turnOffShareLink()}
+            headline="Invite people to this group"
+            hint="Anyone with the link can view the group. People you’ve added by name can find their name and sign in to join."
+          />
+        </section>
       )}
       {invite.sharingOff && !invite.link && (
         <p className="text-sm text-muted" role="status">
@@ -225,80 +305,6 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
         </p>
       )}
 
-      <div className="ledger-grid">
-        <div className="ledger-summary">
-          <BalanceHero
-            groupName={group.name}
-            balances={balances}
-            expenses={expenses}
-            settlements={settlements}
-            suggested={suggested}
-            currentUserId={user?.id}
-            members={group.members}
-            onOpenMembers={() => setMembersOpen(true)}
-            onLogPayment={() => {
-              paymentBeforeRef.current = balances;
-              setPaymentOpen(true);
-            }}
-          />
-          {ledgerHasRows && (
-            <a
-              href="#group-activity"
-              className="ledger-jump tap w-fit text-sm font-medium text-accent underline"
-            >
-              Jump to activity
-            </a>
-          )}
-          {suggested.length > 0 ? (
-            <SettleUpPanel
-              group={group}
-              suggested={suggested}
-              balances={balances}
-              settling={settling}
-              onMarkPaid={markPaid}
-            />
-          ) : (
-            groupRecap && (
-              <WrappedRecap
-                groupName={group.name}
-                recap={groupRecap}
-                settlements={settlements}
-                memberCount={group.members.length}
-              />
-            )
-          )}
-        </div>
-        <div id="group-activity" className="ledger-activity min-w-0" tabIndex={-1}>
-          <ActivityFeed
-            expenses={expenses}
-            settlements={settlements}
-            members={group.members}
-            currentUserId={user?.id}
-            pendingRows={pendingRows}
-            pendingDeletes={pendingDeletes}
-            pendingEdits={pendingEdits}
-            categoryFilter={categoryFilter}
-            onCategoryFilter={setCategoryFilter}
-            onOpenExpense={setDetailExpenseId}
-            onUndoSettlement={undoSettlement}
-            onAddExpense={() => setSheetOpen(true)}
-            breakdown={
-              <SpendBreakdown
-                expenses={visibleExpenses}
-                categoryFilter={categoryFilter}
-                onSelectCategory={setCategoryFilter}
-              />
-            }
-          />
-          {expenses.length > 0 && group.members.length > 1 && (
-            <div className="mt-5">
-              <FrontingInsight balances={balances} expenseCount={expenses.length} />
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Roster management, out of the spending column and behind the group menu where it belongs. */}
       <Sheet
         open={membersOpen}
         onClose={() => {
@@ -343,21 +349,27 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
         }}
       />
 
-      <Sheet open={paymentOpen} onClose={() => setPaymentOpen(false)} title="Log a payment" protectChanges>
+      <Sheet
+        open={paymentOpen !== null}
+        onClose={() => setPaymentOpen(null)}
+        title="Record payment"
+        protectChanges
+      >
         <RecordPaymentForm
           groupId={group.id}
           ownerId={user?.id}
           members={group.members}
           balances={balances}
           defaultFromId={user?.id}
+          preset={paymentOpen?.preset}
           suggestions={suggested}
           onQueued={(summary) => {
-            setPaymentOpen(false);
+            setPaymentOpen(null);
             refreshPending();
             toast.success(`Payment ${summary} is queued on this device. Balances update after it syncs.`);
           }}
           onRecorded={(settlement) => {
-            setPaymentOpen(false);
+            setPaymentOpen(null);
             const beforeBalances = paymentBeforeRef.current ?? balances;
             paymentBeforeRef.current = null;
             void finishManualPayment(settlement, beforeBalances);

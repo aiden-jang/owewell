@@ -80,10 +80,10 @@ afterEach(() => {
 
 describe('when the link is fetched without being asked for', () => {
   it('does not show another group’s link after switching groups', async () => {
-    const { result, rerender } = await open(SOLO);
+    const { result, rerender } = await open(HAS_PLACEHOLDER);
     await waitFor(() => expect(result.current.link).toContain('tok123'));
     createShareLink.mockReturnValue(new Promise(() => {}));
-    rerender({ current: { ...SOLO, id: 'g2' } });
+    rerender({ current: { ...HAS_PLACEHOLDER, id: 'g2' } });
     expect(result.current.link).toBeNull();
     expect(createShareLink).toHaveBeenCalledWith('g2');
   });
@@ -105,15 +105,15 @@ describe('when the link is fetched without being asked for', () => {
 
   // An archived group is read-only and off your list. Nobody is being invited to it.
   it('is not, for an archived group that would otherwise qualify', async () => {
-    const { result } = await open(group([member('a')], true));
+    const { result } = await open({ ...HAS_PLACEHOLDER, archived: true });
     await waitFor(() => expect(result.current.needsPeople).toBe(false));
     expect(createShareLink).not.toHaveBeenCalled();
   });
 
-  it('is, when it is just you in the group', async () => {
+  it('waits for someone to be added before making an invite', async () => {
     const { result } = await open(SOLO);
-    await waitFor(() => expect(result.current.link).toBe('http://localhost:3000/s/tok123'));
-    expect(createShareLink).toHaveBeenCalledWith('g1');
+    expect(result.current.link).toBeNull();
+    expect(createShareLink).not.toHaveBeenCalled();
   });
 
   it('is, while somebody is still in by name only', async () => {
@@ -123,17 +123,17 @@ describe('when the link is fetched without being asked for', () => {
   });
 
   it('happens once, not on every render', async () => {
-    const { result, rerender } = await open(SOLO);
+    const { result, rerender } = await open(HAS_PLACEHOLDER);
     await waitFor(() => expect(result.current.link).not.toBeNull());
-    rerender({ current: SOLO });
-    rerender({ current: SOLO });
+    rerender({ current: HAS_PLACEHOLDER });
+    rerender({ current: HAS_PLACEHOLDER });
     expect(createShareLink).toHaveBeenCalledTimes(1);
   });
 
   // The header's Invite button still works, so there is nothing to tell anybody about yet.
   it('says nothing when the up-front fetch fails', async () => {
     createShareLink.mockRejectedValue(new Error('offline'));
-    const { result } = await open(SOLO);
+    const { result } = await open(HAS_PLACEHOLDER);
     await waitFor(() => expect(createShareLink).toHaveBeenCalled());
     expect(result.current.link).toBeNull();
     expect(toastStub.error).not.toHaveBeenCalled();
@@ -194,7 +194,7 @@ describe('asking for it', () => {
 describe('copying it', () => {
   it('confirms, then stops confirming', async () => {
     stubNavigator({ clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
-    const { result } = await open(SOLO);
+    const { result } = await open(HAS_PLACEHOLDER);
     await waitFor(() => expect(result.current.link).not.toBeNull());
 
     // Fake timers only once the up-front fetch has settled: waitFor needs the real ones to resolve.
@@ -208,7 +208,7 @@ describe('copying it', () => {
   it('copies the link itself', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     stubNavigator({ clipboard: { writeText } });
-    const { result } = await open(SOLO);
+    const { result } = await open(HAS_PLACEHOLDER);
     await waitFor(() => expect(result.current.link).not.toBeNull());
 
     await act(() => result.current.copy());
@@ -218,7 +218,7 @@ describe('copying it', () => {
   // The link is visible on screen, so there is always a manual way out.
   it('points at the visible link when the clipboard refuses', async () => {
     stubNavigator({ clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } });
-    const { result } = await open(SOLO);
+    const { result } = await open(HAS_PLACEHOLDER);
     await waitFor(() => expect(result.current.link).not.toBeNull());
 
     await act(() => result.current.copy());
@@ -236,7 +236,7 @@ describe('copying it', () => {
 
   it('does not leave its timer running into a component that is gone', async () => {
     stubNavigator({ clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } });
-    const { result, unmount } = await open(SOLO);
+    const { result, unmount } = await open(HAS_PLACEHOLDER);
     await waitFor(() => expect(result.current.link).not.toBeNull());
 
     vi.useFakeTimers();

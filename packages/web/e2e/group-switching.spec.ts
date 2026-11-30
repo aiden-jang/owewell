@@ -7,7 +7,10 @@ test('switching groups clears the previous ledger and invite while the next grou
   const create = async (name: string) => {
     const response = await page.request.post('/api/groups', { data: { name } });
     expect(response.ok()).toBe(true);
-    return (await response.json()).group as { id: string; name: string };
+    const { group } = await response.json();
+    const added = await page.request.post(`/api/groups/${group.id}/members`, { data: { name: 'Sam' } });
+    expect(added.ok()).toBe(true);
+    return group as { id: string; name: string };
   };
   const first = await create(`First group ${Date.now()}`);
   const second = await create(`Second group ${Date.now()}`);

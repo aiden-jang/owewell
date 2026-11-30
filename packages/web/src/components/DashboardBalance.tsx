@@ -22,7 +22,7 @@ export function DashboardBalance({
       </p>
       <p
         className={`mt-1 font-display text-4xl font-extrabold tracking-tight sm:text-5xl ${fmt(Math.abs(totals.net)).length > 9 ? 'balance-amount-long' : ''} ${
-          settled ? 'text-ink' : owed ? 'text-gradient' : 'text-neg'
+          settled && hasAnySpend ? 'balance-status' : totals.net < 0 ? 'text-neg' : 'text-ink'
         }`}
       >
         {settled && hasAnySpend ? (

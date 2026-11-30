@@ -25,12 +25,17 @@ import { normalizeAmountInput, updateAmountInput } from '../lib/format';
 import { isOffline, OUTBOX_STORAGE_ERROR } from '../lib/outbox';
 import { FormError } from './FormFields';
 
+export type PaymentPartiesPreset = Pick<SuggestedPayment, 'fromUserId' | 'toUserId'> & {
+  method: PaymentMethod;
+};
+
 interface Props {
   groupId: string;
   ownerId?: string | undefined;
   members: GroupMember[];
   /** Who to default as the payer (usually the signed-in viewer). */
   defaultFromId?: string | undefined;
+  preset?: PaymentPartiesPreset | undefined;
   /** Current settle-up suggestions, offered as one-tap form presets. */
   suggestions?: SuggestedPayment[] | undefined;
   /** Live balances used only for the local what-if preview. */
@@ -52,6 +57,7 @@ export function RecordPaymentForm({
   ownerId,
   members,
   defaultFromId,
+  preset,
   suggestions = [],
   balances,
   onRecorded,
@@ -78,15 +84,15 @@ export function RecordPaymentForm({
     [members, balances],
   );
   const memberOf = (id: string): PaymentParty | undefined => parties.find((party) => party.userId === id);
-  const firstFrom = defaultFromId ?? parties[0]?.userId ?? '';
-  const firstTo = parties.find((party) => party.userId !== firstFrom)?.userId ?? '';
+  const firstFrom = preset?.fromUserId ?? defaultFromId ?? parties[0]?.userId ?? '';
+  const firstTo = preset?.toUserId ?? parties.find((party) => party.userId !== firstFrom)?.userId ?? '';
   const [fromUserId, setFromUserId] = useState(firstFrom);
   const [toUserId, setToUserId] = useState(firstTo);
   const [amount, setAmount] = useState('');
-  // Default the method to how the recipient gets paid; follows the recipient until the user
-  // picks one themselves.
-  const [method, setMethod] = useState<PaymentMethod>(() => preferredMethod(memberOf(firstTo)) ?? 'cash');
-  const [methodTouched, setMethodTouched] = useState(false);
+  const [method, setMethod] = useState<PaymentMethod>(
+    () => preset?.method ?? preferredMethod(memberOf(firstTo)) ?? 'cash',
+  );
+  const [methodTouched, setMethodTouched] = useState(!!preset);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -184,7 +190,7 @@ export function RecordPaymentForm({
     <form onSubmit={(e) => void onSubmit(e)} className="entry-form space-y-3.5">
       <fieldset disabled={submitting} className="entry-fields min-w-0 space-y-3.5">
         <p className="text-sm text-muted">
-          Already paid someone back? Log it here so balances update. owewell doesn&rsquo;t move money.
+          Already paid? Record it here to update the group’s balances. Owewell doesn’t send money.
         </p>
         {suggestions.length > 0 && (
           <fieldset>

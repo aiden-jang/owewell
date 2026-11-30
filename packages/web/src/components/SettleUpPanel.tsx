@@ -25,6 +25,8 @@ export function SettleUpPanel({
   balances,
   settling,
   onMarkPaid,
+  viewerId,
+  onRecordAnother,
 }: {
   group: GroupDetail;
   suggested: SuggestedPayment[];
@@ -36,12 +38,14 @@ export function SettleUpPanel({
    * true when it landed, which is what clears the row's "sent it" state.
    */
   onMarkPaid: (payment: SuggestedPayment, method: PaymentMethod) => Promise<boolean>;
+  viewerId: string | undefined;
+  onRecordAnother?: () => void;
 }): ReactNode {
   const toast = useToast();
   const [settleMethod, setSettleMethod] = useState<PaymentMethod>('cash');
   const { status: settleShareStatus, share: sharePlan } = useShareAction(toast.error);
   const { status: nudgeShareStatus, share: shareNudge, reset: resetNudgeShare } = useShareAction(toast.error);
-  const [paymentInFlight, setPaymentInFlight] = useState<string | null>(null);
+  const [paymentInFlight, setPaymentInFlight] = useState<{ key: string; method: PaymentMethod } | null>(null);
   const [paymentNudge, setPaymentNudge] = useState<string | null>(null);
   const [nudgeTone, setNudgeTone] = useState<NudgeTone>('gentle');
 
@@ -87,7 +91,9 @@ export function SettleUpPanel({
   }
 
   async function markPaid(payment: SuggestedPayment): Promise<void> {
-    if (await onMarkPaid(payment, settleMethod)) setPaymentInFlight(null);
+    const key = `${payment.fromUserId}-${payment.toUserId}`;
+    const method = paymentInFlight?.key === key ? paymentInFlight.method : settleMethod;
+    if ((await onMarkPaid(payment, method)) && paymentInFlight?.key === key) setPaymentInFlight(null);
   }
 
   /** A member with no handles still gets links built for them, payLinks just returns none. */
@@ -121,12 +127,12 @@ export function SettleUpPanel({
   }
 
   return (
-    <section className="rounded-2xl border border-line bg-card p-4">
+    <section className="settlement-plan">
       {/* One row at every width. Stacking it on a phone left "Share plan" sitting under the
           heading with no shape around it, reading as a subtitle rather than as the action it is. */}
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Icon name="wallet" size={16} /> Settle up
+          <Icon name="wallet" size={16} /> Suggested payments
         </h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <button
@@ -171,8 +177,23 @@ export function SettleUpPanel({
        */}
       <label className="mt-2 flex items-center justify-between gap-1.5 text-xs text-muted">
         Payment method
-        <PaymentMethodSelect value={settleMethod} onChange={setSettleMethod} />
+        <PaymentMethodSelect
+          value={paymentInFlight?.method ?? settleMethod}
+          onChange={(method) => {
+            setSettleMethod(method);
+            setPaymentInFlight((current) => current && { ...current, method });
+          }}
+        />
       </label>
+      {onRecordAnother && (
+        <button
+          type="button"
+          className="tap mt-3 text-sm font-semibold text-accent underline underline-offset-4"
+          onClick={onRecordAnother}
+        >
+          Record a different amount
+        </button>
+      )}
       <ul className="mt-3 space-y-2">
         {orderedSuggestions.map((payment) => {
           const key = `${payment.fromUserId}-${payment.toUserId}`;
@@ -180,7 +201,7 @@ export function SettleUpPanel({
             <li
               key={key}
               className={`flex flex-col gap-2 rounded-xl px-2 py-1.5 transition ${
-                paymentInFlight === key
+                paymentInFlight?.key === key
                   ? 'border border-accent/20 bg-accent-soft'
                   : key === recommendedPaymentKey
                     ? 'border border-line bg-surface2/40'
@@ -219,29 +240,28 @@ export function SettleUpPanel({
                       : 'border border-line-strong text-ink hover:border-accent hover:text-accent'
                   }`}
                 >
-                  {paymentInFlight === key ? 'Record sent payment' : 'Record payment'}
+                  {paymentInFlight?.key === key ? 'Record sent payment' : 'Record payment'}
                 </button>
               </span>
               {/* Indented to the text rather than the avatar, so the row has one left edge. */}
               <div className="flex flex-wrap items-center gap-1.5 pl-9">
-                {linksFor(payment).map((link) => (
-                  <a
-                    key={link.label}
-                    href={link.url}
-                    target="_blank"
-                    aria-describedby="external-link-hint"
-                    rel="noreferrer"
-                    onClick={() => {
-                      // Opening the app is the last thing we see, so default the ledger to it.
-                      setSettleMethod(link.method);
-                      setPaymentInFlight(key);
-                    }}
-                    title={`Pay ${payment.toName} via ${link.label}`}
-                    className="tap rounded-full border border-line-strong bg-surface2 px-3 py-1.5 text-xs font-medium transition hover:border-accent active:scale-[0.98]"
-                  >
-                    {link.label}
-                  </a>
-                ))}
+                {payment.fromUserId === viewerId &&
+                  linksFor(payment).map((link) => (
+                    <a
+                      key={link.label}
+                      href={link.url}
+                      target="_blank"
+                      aria-describedby="external-link-hint"
+                      rel="noreferrer"
+                      onClick={() => {
+                        setPaymentInFlight({ key, method: link.method });
+                      }}
+                      title={`Pay ${payment.toName} via ${link.label}`}
+                      className="tap rounded-full border border-line-strong bg-surface2 px-3 py-1.5 text-xs font-medium transition hover:border-accent active:scale-[0.98]"
+                    >
+                      Pay {payment.toName} in {link.label}
+                    </a>
+                  ))}
                 <button
                   type="button"
                   aria-expanded={paymentNudge === key}
@@ -255,7 +275,7 @@ export function SettleUpPanel({
                 >
                   {paymentNudge === key ? 'Close nudge' : 'Nudge'}
                 </button>
-                {paymentInFlight === key && (
+                {paymentInFlight?.key === key && (
                   <span className="basis-full text-2xs text-muted" role="status">
                     Payment app opened. Record it here once it&rsquo;s sent.
                   </span>

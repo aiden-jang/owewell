@@ -182,6 +182,7 @@ const assert = require('node:assert/strict');
         ['split-session-pending', '/split'],
         ['split-session-error', '/split'],
         ['split-result', '/split'],
+        ['split-example', '/split'],
         ['empty', '/'],
         ['session-error', '/'],
         ['dashboard', '/'],
@@ -243,6 +244,10 @@ const assert = require('node:assert/strict');
             if (name.includes('session-error'))
               await page.getByRole('button', { name: 'Try again', exact: true }).waitFor();
           }
+          if (name === 'split-example') {
+            await page.getByRole('button', { name: /Try a \$48 example/ }).click();
+            await page.getByRole('button', { name: 'Copy summary' }).waitFor();
+          }
           if (name === 'split-result') {
             await page.getByPlaceholder('Person 2').fill('Sam');
             await page.getByText('Details & split options', { exact: true }).click();
@@ -256,8 +261,10 @@ const assert = require('node:assert/strict');
             assert.equal(await result.evaluate((el) => getComputedStyle(el).animationName), 'fade-in');
             await page.emulateMedia({ reducedMotion: 'reduce' });
           }
+          if (name === 'settled') await page.getByRole('link', { name: 'View recap', exact: true }).click();
           if (name === 'payment-sheet' || name === 'payment-preview-sheet') {
-            await page.getByRole('button', { name: 'Log a payment', exact: true }).click();
+            await page.getByRole('link', { name: 'Balances', exact: true }).click();
+            await page.getByRole('button', { name: 'Record a different amount', exact: true }).click();
             const dialog = page.getByRole('dialog');
             await dialog.waitFor();
             if (name === 'payment-preview-sheet')
@@ -331,7 +338,7 @@ const assert = require('node:assert/strict');
           if (width === 1440 || width === 390)
             await page.screenshot({
               path: path.join(dir, (stress ? 'stress-' : '') + name + '-' + theme + '-' + width + '.png'),
-              fullPage: !name.endsWith('-sheet') && name !== 'directory-select',
+              fullPage: !name.endsWith('-sheet') && name !== 'directory-select' && name !== 'split-example',
               animations: 'disabled',
             });
           await page.close();

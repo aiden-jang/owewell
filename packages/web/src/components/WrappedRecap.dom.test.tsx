@@ -5,7 +5,7 @@ import type { GroupRecap } from '../lib/groupRecap';
 import type { Settlement } from '../lib/settlements';
 
 /**
- * The tab, wrapped.
+ * The settled tab.
  *
  * Composed into a block of text meant to be pasted into a group chat, so what it says — and that it
  * survives somebody dismissing the share sheet — matters more than how it looks.
@@ -51,7 +51,7 @@ async function open(over: Record<string, unknown> = {}) {
   return userEvent.setup();
 }
 
-const shareButton = () => screen.getByRole('button', { name: /wrapped/i });
+const shareButton = () => screen.getByRole('button', { name: /recap/i });
 
 beforeEach(() => {
   toastStub.error.mockReset();
@@ -64,9 +64,10 @@ afterEach(() => {
 describe('what it says', () => {
   it('names the group and its four numbers', async () => {
     await open();
-    expect(screen.getByText('Tahoe in four numbers')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'The settled tab' })).toBeInTheDocument();
+    expect(screen.getByText('Tahoe · 3 people')).toBeInTheDocument();
     expect(screen.getByText('$104.00')).toBeInTheDocument();
-    expect(screen.getByText('Dinner at Nopa')).toBeInTheDocument();
+    expect(screen.getByText('Dinner at Nopa · $80.00')).toBeInTheDocument();
     expect(screen.getByText('3 days')).toBeInTheDocument();
   });
 });
@@ -103,7 +104,7 @@ describe('sharing it', () => {
     const user = await open();
     stubNavigator({ share: vi.fn().mockResolvedValue(undefined) });
     await user.click(shareButton());
-    await waitFor(() => expect(shareButton()).toHaveTextContent('Wrapped shared'));
+    await waitFor(() => expect(shareButton()).toHaveTextContent('Recap shared'));
   });
 
   // Dismissing the OS share sheet is a decision, not a failure.
@@ -115,7 +116,7 @@ describe('sharing it', () => {
       clipboard: { writeText },
     });
     await user.click(shareButton());
-    await waitFor(() => expect(shareButton()).toHaveTextContent('Share the wrapped tab'));
+    await waitFor(() => expect(shareButton()).toHaveTextContent('Share recap'));
     expect(writeText).not.toHaveBeenCalled();
   });
 
@@ -124,7 +125,7 @@ describe('sharing it', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     stubNavigator({ share: undefined, clipboard: { writeText } });
     await user.click(shareButton());
-    await waitFor(() => expect(shareButton()).toHaveTextContent('Wrapped copied'));
+    await waitFor(() => expect(shareButton()).toHaveTextContent('Recap copied'));
     expect(writeText.mock.calls[0]![0]).toContain('Tahoe is all settled');
   });
 

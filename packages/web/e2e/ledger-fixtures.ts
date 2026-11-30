@@ -43,7 +43,14 @@ export const queuedKinds = (page: Page) =>
   );
 
 export const record = { name: 'Record payment', exact: true };
+export async function openBalances(page: Page): Promise<void> {
+  const link = page.getByRole('link', { name: 'Balances', exact: true });
+  await expect(link).toBeVisible();
+  if ((await link.getAttribute('aria-current')) !== 'page') await link.click();
+}
+
 export async function confirmPayment(page: Page) {
+  await openBalances(page);
   await page.getByRole('button', record).click();
   const confirmation = page.getByRole('dialog', { name: 'Record this payment?' });
   await expect(confirmation).toContainText('Sam paid Robin $20.00');

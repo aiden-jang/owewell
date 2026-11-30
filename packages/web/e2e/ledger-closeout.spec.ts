@@ -1,5 +1,5 @@
 import { expect, expectNoHorizontalOverflow, signIn, test, type Page } from './fixtures';
-import { confirmPayment, dinner, queuedKinds, read, record } from './ledger-fixtures';
+import { confirmPayment, dinner, openBalances, queuedKinds, read, record } from './ledger-fixtures';
 
 async function openMembers(page: Page) {
   await page.getByRole('button', { name: /Open the member list/ }).click();
@@ -125,8 +125,9 @@ test('a stale suggestion stops blocking manual recording after reconnect', async
   await page.reload();
   await page.getByText('One saved change needs attention', { exact: true }).click();
   await expect(page.getByRole('button', { name: 'Review payment', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Log a payment', exact: true }).click();
-  const sheet = page.getByRole('dialog', { name: 'Log a payment' });
+  await openBalances(page);
+  await page.getByRole('button', { name: 'Record a different amount', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Record payment' });
   await sheet.getByRole('button', { name: /Sam.*Robin.*20\.00/ }).click();
   await sheet.getByRole('button', record).click();
   await expect(page.getByRole('region', { name: 'Payment recorded' })).toContainText('$20.00');
@@ -136,7 +137,7 @@ test('a stale suggestion stops blocking manual recording after reconnect', async
 for (const variant of ['older pending save', 'blank item'] as const) {
   test(`a second tab reuses the saved group with ${variant}`, async ({ page, context }) => {
     await signIn(page);
-    const amount = (tab: Page) => tab.getByLabel('Item 1 amount');
+    const amount = (tab: Page) => tab.getByLabel('Bill amount');
     const save = (tab: Page) => tab.getByRole('button', { name: 'Save to my account' });
     await page.goto('/split');
     await page.getByLabel('Person 2 name').fill('Sam');

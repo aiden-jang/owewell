@@ -62,7 +62,7 @@ export function QuickSplitPage(): ReactNode {
   const { saving, save } = useSaveQuickSplit(setError, persistDraft, finishDraft);
   const { status: shareStatus, share } = useShareAction(setError);
 
-  const { named, effectivePayerId, effectiveYouId, transfers, grandTotal, yourShareCents, sharesByPerson } =
+  const { named, effectivePayerId, effectiveYouId, transfers, grandTotal, yourShareCents } =
     computeQuickSplit({ people, items, payerId, youId, splitPayers });
   const itemCount = items.filter((item) => item.amount.trim()).length;
   const overItemLimit = itemCount > QUICK_SPLIT_LIMITS.items;
@@ -72,8 +72,10 @@ export function QuickSplitPage(): ReactNode {
     const title = items.find((i) => i.description.trim())?.description.trim() ?? 'Split';
     const lines = [`${title} · ${Money.fromCents(grandTotal).format()}`, ''];
     for (const t of transfers ?? []) {
+      const from = nameById(t.fromUserId);
+      const to = nameById(t.toUserId);
       lines.push(
-        `${nameById(t.fromUserId)} owes ${nameById(t.toUserId)} ${Money.fromCents(t.amountCents).format()}`,
+        `${from} ${from === 'You' ? 'owe' : 'owes'} ${to === 'You' ? 'you' : to} ${Money.fromCents(t.amountCents).format()}`,
       );
     }
     if (transfers?.length === 0) lines.push('All settled up. Nobody owes anybody.');
@@ -117,7 +119,19 @@ export function QuickSplitPage(): ReactNode {
               <p className="mt-2 text-muted">Work out each person’s share.</p>
             </>
           ) : (
-            <SplitIntro onExample={canTryExample ? tryExample : undefined} />
+            <SplitIntro
+              onExample={
+                canTryExample
+                  ? () => {
+                      tryExample();
+                      requestAnimationFrame(() => {
+                        const result = document.getElementById('split-summary');
+                        result?.focus();
+                      });
+                    }
+                  : undefined
+              }
+            />
           )}
 
           <div id="split-bill" className="split-layout">
@@ -136,8 +150,24 @@ export function QuickSplitPage(): ReactNode {
               disabled={saving}
               aria-label="Bill details"
             >
-              <div className="surface space-y-2">
-                <h2 className="text-sm font-medium text-muted">Who's splitting</h2>
+              <div className="space-y-3">
+                {items.map((item, index) => (
+                  <QuickSplitItemRow
+                    key={item.id}
+                    item={item}
+                    index={index}
+                    itemCount={items.length}
+                    named={named}
+                    splitPayers={splitPayers}
+                    effectivePayerId={effectivePayerId}
+                    onUpdate={updateItem}
+                    onUpdateValue={updateItemValue}
+                    onRemove={removeItem}
+                  />
+                ))}
+              </div>
+              <div className="split-people space-y-2">
+                <h2 className="text-sm font-medium text-muted">People</h2>
                 {people.map((person, index) => (
                   <div key={person.id} className="flex items-center gap-2">
                     <input
@@ -184,27 +214,36 @@ export function QuickSplitPage(): ReactNode {
                     ))}
                   </SelectField>
                 </label>
-                <label className="block pt-2 text-sm">
-                  <span className="mb-1 block text-xs font-medium text-muted">Which one are you?</span>
-                  <SelectField
-                    value={effectiveYouId}
-                    onChange={(e) => setYouId(e.target.value)}
-                    className={inputClass}
-                    aria-label="Which one are you"
-                  >
-                    {named.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name.trim()}
-                      </option>
-                    ))}
-                  </SelectField>
-                </label>
+                <details>
+                  <summary className="tap text-sm text-muted">Change whose share is shown</summary>
+                  <label className="block pt-2 text-sm">
+                    <span className="mb-1 block text-xs font-medium text-muted">Which one are you?</span>
+                    <SelectField
+                      value={effectiveYouId}
+                      onChange={(e) => setYouId(e.target.value)}
+                      className={inputClass}
+                    >
+                      {named.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name.trim()}
+                        </option>
+                      ))}
+                    </SelectField>
+                  </label>
+                </details>
               </div>
 
-              <div className="mt-6 space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-sm font-medium text-muted">What you spent</h2>
-                  <label className="flex items-center gap-1.5 text-xs text-muted">
+              <div className="split-tools space-y-3">
+                <div className="flex flex-wrap items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={addItem}
+                    disabled={items.length >= QUICK_SPLIT_LIMITS.items}
+                    className="text-sm font-medium text-muted transition hover:text-ink hover:underline disabled:opacity-50"
+                  >
+                    + Add item
+                  </button>
+                  <label className="tap flex items-center gap-2 text-sm text-muted">
                     <input
                       type="checkbox"
                       checked={splitPayers}
@@ -213,28 +252,6 @@ export function QuickSplitPage(): ReactNode {
                     different people paid
                   </label>
                 </div>
-                {items.map((item, index) => (
-                  <QuickSplitItemRow
-                    key={item.id}
-                    item={item}
-                    index={index}
-                    itemCount={items.length}
-                    named={named}
-                    splitPayers={splitPayers}
-                    effectivePayerId={effectivePayerId}
-                    onUpdate={updateItem}
-                    onUpdateValue={updateItemValue}
-                    onRemove={removeItem}
-                  />
-                ))}
-                <button
-                  type="button"
-                  onClick={addItem}
-                  disabled={items.length >= QUICK_SPLIT_LIMITS.items}
-                  className="text-sm font-medium text-muted transition hover:text-ink hover:underline disabled:opacity-50"
-                >
-                  + Add item
-                </button>
                 <QuickSplitTip
                   generatedTipTotal={generatedTipTotal}
                   activeTip={activeTip}
@@ -244,8 +261,13 @@ export function QuickSplitPage(): ReactNode {
                   clearGeneratedTip={clearGeneratedTip}
                 />
               </div>
+              {transfers && (
+                <a href="#split-summary" className="split-see-result tap font-semibold text-accent">
+                  See split and copy summary ↓
+                </a>
+              )}
             </fieldset>
-            <div className="split-summary surface">
+            <div id="split-summary" tabIndex={-1} className="split-summary surface">
               <div className={`split-total entry-amount ${grandTotal > 0 ? '' : 'hidden'}`}>
                 <span className="entry-amount-label">Bill total</span>
                 <p
@@ -264,15 +286,16 @@ export function QuickSplitPage(): ReactNode {
               {!transfers && !error && (
                 <div className="mt-3">
                   <h2 className="font-semibold">Split summary</h2>
-                  <p className="split-empty">Add another person and a valid amount to see the split.</p>
+                  <p className="split-empty">
+                    {named.length < 2
+                      ? 'Add at least two names to split the bill.'
+                      : 'Enter a valid amount to see the split.'}
+                  </p>
                 </div>
               )}
               {transfers && (
                 <QuickSplitResult
-                  named={named}
-                  shares={sharesByPerson}
                   transfers={transfers}
-                  payerId={effectivePayerId}
                   yourId={effectiveYouId}
                   yourShareCents={yourShareCents}
                   nameById={nameById}

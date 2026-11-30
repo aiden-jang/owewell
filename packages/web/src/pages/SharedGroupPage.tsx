@@ -208,12 +208,21 @@ function SharedGroupView({ token }: { token: string | undefined }): ReactNode {
 
         {status === 'ready' && summary && (
           <>
-            <h1 className="break-words font-display text-4xl font-semibold tracking-tight">
+            <h1 className="editorial-title break-words font-display text-4xl font-semibold tracking-tight">
               {summary.groupName}
             </h1>
             <p className="mt-1 text-sm text-muted">
               {summary.memberCount} {summary.memberCount === 1 ? 'person' : 'people'} · Read-only tab
             </p>
+
+            {!viewerIsMember && hasOpenSeats && (
+              <a
+                className="tap shared-join mt-4 inline-flex items-center gap-2 font-semibold text-accent"
+                href="#shared-people"
+              >
+                Find your name to join <Icon name="arrow-up-right" size={15} />
+              </a>
+            )}
 
             <div className="ledger-grid mt-6">
               <div className="ledger-summary">
@@ -264,11 +273,11 @@ function SharedGroupView({ token }: { token: string | undefined }): ReactNode {
                 </section>
               </div>
               <div className="min-w-0">
-                <section>
+                <section id="shared-people" tabIndex={-1} className="scroll-mt-24">
                   <h2 className="font-display text-lg font-semibold">Members</h2>
                   {hasOpenSeats && !viewerIsMember && <SessionNotice />}
-                  {!viewerIsMember && (
-                    <p className="mt-2 text-xs text-muted">
+                  {hasOpenSeats && !viewerIsMember && (
+                    <p className="mt-2 text-sm text-muted">
                       Choose “This is me” beside your name to connect that spot and its balances to your
                       account.
                     </p>

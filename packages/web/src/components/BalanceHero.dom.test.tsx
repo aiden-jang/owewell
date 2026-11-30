@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Balance, GroupMember } from '../lib/groups';
 import type { Expense } from '../lib/expenses';
 import type { Settlement, SuggestedPayment } from '../lib/settlements';
@@ -60,7 +60,6 @@ const OWED: SuggestedPayment = {
   amountCents: 3_000,
 };
 
-const onLogPayment = vi.fn();
 const onOpenMembers = vi.fn();
 
 /** Only the count and the names matter to this component; the strip reads both. */
@@ -88,7 +87,6 @@ async function open(over: Record<string, unknown> = {}) {
       suggested={[OWED]}
       currentUserId="a"
       members={roster('Alice', 'Bob')}
-      onLogPayment={onLogPayment}
       onOpenMembers={onOpenMembers}
       {...over}
     />,
@@ -110,10 +108,6 @@ const ALL_CLEAR = {
   suggested: [],
   settlements: [settlement('s1', 3_000)],
 };
-
-beforeEach(() => {
-  onLogPayment.mockReset();
-});
 
 describe('which of the four things it says', () => {
   it('states your position when you are owed', async () => {
@@ -187,26 +181,6 @@ describe('the settle-up progress bar', () => {
   it('stays away before anything has been paid or owed', async () => {
     await open(EMPTY);
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-  });
-});
-
-describe('what it offers you next', () => {
-  it('offers to log a payment while there is something to settle', async () => {
-    const user = await open();
-    await user.click(screen.getByRole('button', { name: /Log a payment/ }));
-    expect(onLogPayment).toHaveBeenCalled();
-  });
-
-  // Nothing to log against, and nobody to log it with.
-  it('withholds it from a group of one, saying why', async () => {
-    await open({ ...EMPTY, members: roster('Alice'), expenses: [expense('e1', 100)] });
-    expect(screen.queryByRole('button', { name: /Log a payment/ })).not.toBeInTheDocument();
-    expect(screen.getByText('Add someone else before you can log a payment.')).toBeInTheDocument();
-  });
-
-  it('withholds it once the group is clear', async () => {
-    await open(ALL_CLEAR);
-    expect(screen.queryByRole('button', { name: /Log a payment/ })).not.toBeInTheDocument();
   });
 });
 

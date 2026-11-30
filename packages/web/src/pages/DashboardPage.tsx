@@ -2,7 +2,7 @@ import { DashboardIntro } from '../components/SplitIntro';
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useDashboardMode } from './useDashboardMode.js';
 import { useDashboardGroups } from './useDashboardGroups';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
 import { Button } from '../components/Button';
 import { EmptyState } from '../components/EmptyState';
@@ -33,6 +33,7 @@ export function DashboardPage(): ReactNode {
   const { user } = useAuth();
   const ownerId = user?.id;
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const pending = usePendingSplits(ownerId, params.get('split'));
   const { captureScope } = useAsyncScope(ownerId);
   const { groups, loadError, loadGroups, applyGroupChange } = useDashboardGroups(ownerId);
@@ -100,26 +101,7 @@ export function DashboardPage(): ReactNode {
       finishCreateAttempt(attempt.clientId);
       createAttempt.current = null;
       if (!current()) return;
-      applyGroupChange((prev) =>
-        prev?.some(({ id }) => id === group.id)
-          ? prev
-          : [
-              {
-                id: group.id,
-                name: group.name,
-                createdAt: group.createdAt,
-                archived: group.archived,
-                memberCount: group.members.length,
-                netCents: 0,
-                totalUnsettledCents: 0,
-                totalSpentCents: 0,
-                lastActivityAt: group.createdAt,
-                isOwner: true,
-              },
-              ...(prev ?? []),
-            ],
-      );
-      closeCreate();
+      navigate(`/groups/${group.id}`);
     } catch (err) {
       if (current())
         setError(
@@ -146,7 +128,7 @@ export function DashboardPage(): ReactNode {
       <main
         id="main"
         tabIndex={-1}
-        className={`workspace-width mx-auto w-full animate-rise px-4 py-8 ${selectMode ? 'pb-28' : ''}`}
+        className={`workspace-width mx-auto w-full px-4 py-8 ${selectMode ? 'pb-28' : ''}`}
       >
         <DashboardIntro />
         {pending.missingResume && (

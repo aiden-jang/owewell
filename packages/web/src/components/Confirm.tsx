@@ -17,6 +17,7 @@ interface ConfirmOptions {
   confirmLabel?: string;
   cancelLabel?: string;
   onDismiss?: () => void;
+  alternative?: { label: string; onSelect: () => void };
   signal?: AbortSignal;
   /** 'danger' paints the confirm button in the accent color for destructive actions. */
   tone?: 'danger' | 'default';
@@ -106,6 +107,19 @@ export function ConfirmProvider({ children }: { children: ReactNode }): ReactNod
               </p>
             )}
             {pending.details}
+            {pending.alternative && (
+              <button
+                type="button"
+                className="tap mt-3 text-sm font-medium text-accent underline underline-offset-4"
+                onClick={() => {
+                  const alternative = pending.alternative;
+                  settle(false);
+                  requestAnimationFrame(() => alternative?.onSelect());
+                }}
+              >
+                {pending.alternative.label}
+              </button>
+            )}
             <div className="mt-6 flex flex-wrap justify-end gap-2">
               {pending.onDismiss && (
                 <button

@@ -8,7 +8,7 @@ async function startSignIn(page: Page, amount: string, description?: string) {
   });
   await page.goto('/split');
   await page.getByLabel('Person 2 name').fill('Sam');
-  await page.getByLabel('Item 1 amount').fill(amount);
+  await page.getByLabel('Bill amount').fill(amount);
   if (description) {
     const field = page.getByLabel('Item 1 description');
     if (!(await field.isVisible())) await page.getByText('Details & split options').click();
@@ -114,12 +114,12 @@ test('discard clears only the matching handoff, and long bill names fit phones',
     await expectNoHorizontalOverflow(second);
   }
   await page.goto('/split');
-  await expect(page.getByLabel('Item 1 amount')).toHaveValue('40.00');
+  await expect(page.getByLabel('Bill amount')).toHaveValue('40.00');
   await page.getByRole('button', { name: 'Start fresh' }).click();
   const confirm = page.getByRole('dialog', { name: 'Discard this bill and start fresh?' });
   await expect(confirm.getByRole('button', { name: 'Keep draft' })).toBeFocused();
   await confirm.getByRole('button', { name: 'Discard and start fresh' }).click();
-  await expect(page.getByLabel('Item 1 amount')).toHaveValue('');
+  await expect(page.getByLabel('Bill amount')).toHaveValue('');
   await expect(splitCard(second, '$40.00')).toHaveCount(0);
   await expect(splitCard(second, '$87.50')).toBeVisible();
   await second.reload();

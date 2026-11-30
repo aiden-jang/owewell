@@ -1,17 +1,20 @@
 # Owewell UI
 
-Owewell has its own deep teal, warm ivory and receipt-paper identity. Warm and dark preferences remain
-available, including the saved choice and automatic device preference. Inter remains locally
-served. Teal identifies actions; green and red retain their money meanings and explicit labels.
+Owewell takes its visual cues from a café receipt: warm ivory, deep teal, ruled rows and an inked
+receipt mark. Instrument Serif is locally served for expressive headings and empty or settled states.
+Inter handles controls and ledger figures. Warm and dark themes follow the device until an explicit
+choice is saved. Teal identifies actions, and words carry the direction of money alongside color.
 
-Open tab puts balances beside the task they explain. At widths of 900px and above, the overview
-pairs a balance receipt with a ruled group directory. Group detail puts the activity ledger beside
-its balance and settlement plan. Shared tabs use the same layout for the roster and read-only
-summary. At narrower widths the balance comes first, with a jump to activity on populated groups.
+The overview pairs a balance receipt with a ruled group directory on wide screens. A group opens on
+Activity, with a personal balance and the primary action above it. Balances holds suggested transfers
+and the settled recap. People opens the roster. A new group opens directly with Add people as the
+primary action and still allows a solo expense. Once there are people to invite, the group exposes
+a read-only link and explains how a named member joins.
 
-The public calculator keeps its headline, receipt illustration and labeled example. Both public
-and signed-in calculators put the editable bill beside its result on wide screens. Phones show
-the form first, followed by the result and its copy and save actions.
+The public calculator starts with the amount, followed by people and the payer. Tips, separate
+payers and unequal splits are available as needed. Wide screens place the result beside the input.
+On phones, a result link jumps from the form to the copy action. The result starts with the viewer’s
+net balance, shows their share separately, and lists every transfer.
 
 Humor belongs in the introduction, not amounts, validation, payments or destructive decisions.
 The split math, rounding, saved drafts, offline queue, group membership and shared Accounts
@@ -29,7 +32,7 @@ The receipt face appears in inviting empty states and successful status messages
 blink run once on confirmation and are disabled for reduced motion. Errors retain their alert
 icon and clear copy. Paper illustrations are decorative and do not contain ledger values.
 
-The group ledger has an in-flow Add expense action above its filters. Payment logging is a labeled secondary button; settlement recording retains its primary action, and expense rows separate stronger titles and amounts from quieter payer metadata.
+Activity rows separate stronger titles and amounts from quieter payer metadata.
 
 The calculator leads each bill row with its amount. Descriptions and split methods live behind
 a native keyboard-accessible disclosure; existing described, itemized or unequal drafts expose
@@ -39,15 +42,15 @@ Payer selection is one labeled Who paid? control. Tips are an optional disclosur
 errors explain valid positive amounts before saving. Copy summary is the primary result action;
 saving stays secondary. Blank calculators explain what is needed to produce an answer.
 
-Signed-in groups put the latest real expense and Add expense above the ledger and balance,
-within reach on phones. Expense entry shows the viewer's share beneath the total and keeps
-category choices visible. Optional date and note live in a disclosure for total expenses,
+Expense entry shows the viewer’s share beneath the total and puts the payer, split method and people
+before category choices. Optional date and note live in a disclosure for total expenses,
 expanded when editing or copying.
 Successful new expenses remember only the group’s split method and participants on this device.
 Amounts and exact/percentage allocations always start fresh; shares restart at one each.
 Preferences are checked against the current roster and never override an edit or template.
 
-Settlement actions say Record payment and explain that the app only updates the ledger.
+Balances labels external payment links with the recipient and app, and shows them to the sender.
+Record payment updates the ledger. Record a different amount opens the same ledger task with editable parties and amount.
 The confirmation identifies sender, recipient, amount and payment method. Manual payment entry
 keeps sender and recipient labels visible and summarizes the record before submission. The
 recorded receipt gives its amount stronger hierarchy and announces the successful recording.
@@ -72,15 +75,14 @@ tap target. Installed apps refresh HTML, icons and metadata online while retaini
 hashed bundles offline. Update checks never reload an unfinished form automatically.
 
 Dialog keyboard traps include disclosure summaries and exclude hidden controls. Nested dialogs
-handle their own keys. Closing Members returns to Group options; the first expense returns to
-the replacement Add expense action when the empty state disappears. Saving and payment
-recording expose polite status announcements and busy button states.
+handle their own keys. Closing Members and Add expense returns focus to the opening control.
+Saving and payment recording expose polite status announcements and busy button states.
 
 Payment receipts explicitly distinguish a saved ledger record from a money transfer. Shared invites explain that viewing is read-only and choosing an existing name connects that spot and its balances to an account. Long unbroken names wrap in payment and shared-member rows; large shared totals scale to fit without shortening the amount.
 
 Group rows keep names and activity together, with right-aligned amounts and explicit balance
-labels. Receipt faces connect the overview and group balances. The latest-expense action uses a
-dashed paper boundary. Selection and hover use the same soft teal surface as other controls,
+labels. Receipt faces connect the overview, group balance, split result and settled recap. Selection
+and hover use the same soft teal surface as other controls,
 with a separate visible keyboard focus outline.
 
 Expense, itemized receipt and payment sheets share a dashed total panel with an explicit label

@@ -1,3 +1,4 @@
+import { openBalances } from './ledger-fixtures';
 import { mkdir } from 'node:fs/promises';
 import { expectNoHorizontalOverflow, expect, signIn, test, type Page } from './fixtures';
 
@@ -10,16 +11,12 @@ import { expectNoHorizontalOverflow, expect, signIn, test, type Page } from './f
  */
 
 async function newGroup(page: Page, name: string): Promise<void> {
-  await page.goto('/');
+  if (new URL(page.url()).pathname !== '/') await page.goto('/');
   await page.getByRole('button', { name: /^(New|Create your first group)$/ }).click();
   const sheet = page.getByRole('dialog', { name: 'New group' });
   await sheet.getByRole('textbox', { name: 'Group name' }).fill(name);
   await sheet.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(sheet).toBeHidden();
-  await page
-    .getByRole('link')
-    .filter({ has: page.getByText(name, { exact: true }) })
-    .click();
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
 }
 
@@ -46,7 +43,7 @@ test.describe('from an empty account to a balance', () => {
     await newGroup(page, groupName);
 
     // --- a second person, or there is nothing to split ------------------------------------
-    await page.getByRole('button', { name: /member. Open the member list/ }).click();
+    await page.getByRole('button', { name: 'Add people', exact: true }).click();
     await page.getByPlaceholder('Add someone by name').fill('Sam');
     await page.getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByRole('button', { name: /Options for Sam/ })).toBeVisible();
@@ -70,7 +67,9 @@ test.describe('from an empty account to a balance', () => {
 
     // --- the split it produces ------------------------------------------------------------
     // Forty dollars, paid by Robin, split two ways: Sam owes twenty and the group says so.
-    await expect(page.getByText('Dinner', { exact: true }).first()).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Dinner, $40.00. See details.', exact: true }),
+    ).toBeVisible();
     await expect(page).toHaveTitle(`${groupName} · owewell`);
     await page.evaluate(() => {
       window.print = () => {
@@ -119,6 +118,7 @@ test.describe('from an empty account to a balance', () => {
     await page.emulateMedia({ media: 'screen' });
     const owed = page.getByText(/You're owed/).locator('..');
     await expect(owed).toContainText('$20.00');
+    await openBalances(page);
     await expect(page.getByText('1 transfer left')).toBeVisible();
     await page.goto('/');
     await expect(page.getByText('Owed to you', { exact: true }).first()).toBeVisible();
@@ -133,6 +133,7 @@ test.describe('from an empty account to a balance', () => {
       }
     }
     await page.getByRole('link').filter({ hasText: groupName }).click();
+    await openBalances(page);
     await expect(page.getByText('1 transfer left')).toBeVisible();
 
     // Recording is a separate step from paying, with the exact record reviewed first.
@@ -166,6 +167,7 @@ test.describe('from an empty account to a balance', () => {
     const undo = page.getByRole('dialog', { name: 'Undo this payment?' });
     await undo.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(receipt).toBeHidden();
+    await openBalances(page);
     await expect(page.getByText('1 transfer left')).toBeVisible();
   });
 });
@@ -248,13 +250,11 @@ test('group settings remain usable with long names and dark mode', async ({ page
   await page.getByLabel('Note', { exact: true }).fill(note);
   await page.locator('form').getByRole('button', { name: 'Add expense', exact: true }).click();
   await expect(page.getByLabel('Amount', { exact: true })).toBeHidden();
-  const latestTitle = page.locator('.latest-expense').getByText(description, { exact: true });
-  await expect(latestTitle).toHaveCSS('overflow-wrap', 'anywhere');
-  await expect(latestTitle).not.toHaveCSS('white-space', 'nowrap');
-  await page.getByRole('link', { name: 'Jump to activity' }).click();
-  const activity = page.locator('#group-activity');
-  await expect(activity).toBeInViewport();
-  await expect(activity).toHaveCSS('outline-style', 'none');
+  await expect(page.getByRole('link', { name: 'Activity', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible();
   await page.getByRole('button', { name: `${description}, $123,456.78. See details.`, exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText(note);
   await expect(page.locator('.toast')).toHaveCount(0);
@@ -272,6 +272,12 @@ test('group settings remain usable with long names and dark mode', async ({ page
 });
 
 test('the signed-out calculator keeps both palettes usable', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: (value: string) => sessionStorage.setItem('copied-summary', value) },
+    });
+  });
   await page.goto('/split');
   await expect(page.getByRole('heading', { name: 'Split the bill. Keep the peace.' })).toBeVisible();
   for (const theme of ['Light', 'Dark']) {
@@ -290,6 +296,12 @@ test('the signed-out calculator keeps both palettes usable', async ({ page }) =>
     }
   }
   await page.getByRole('button', { name: /Try a \$48 example/ }).click();
+  await expect(page.locator('.split-balance')).toContainText(/You’re owed\s*\$32\.00/);
+  await page.getByRole('button', { name: 'Copy summary', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Split copied' })).toBeVisible();
+  const copied = await page.evaluate(() => sessionStorage.getItem('copied-summary'));
+  expect(copied).toContain('Sam owes you $16.00');
+  expect(copied).toContain('Jo owes you $16.00');
   await expect(page.getByRole('button', { name: 'Sign in to save split' })).toBeEnabled();
   await expect(page.getByText(/Sign in or create an account to keep this split/)).toBeVisible();
   if (process.env.UI_PALETTE_CAPTURE) {
@@ -385,16 +397,22 @@ test('unfinished work survives sign-in failures and offline payments', async ({ 
   await page.unroute('**/api/groups/*/expenses');
   await page.locator('form').getByRole('button', { name: 'Add expense', exact: true }).click();
   await expect(page.getByLabel('Amount', { exact: true })).toBeHidden();
-  await page.getByRole('button', { name: 'Log a payment', exact: true }).click();
-  await page.getByLabel('Who paid', { exact: true }).selectOption({ label: 'Sam' });
-  await page.getByLabel('Paid to', { exact: true }).selectOption({ label: 'Robin' });
+  await openBalances(page);
+  await page.getByRole('button', { name: 'Record payment', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Record this payment?' })
+    .getByRole('button', { name: 'Record a different amount', exact: true })
+    .click();
+  await expect(page.getByLabel('Who paid', { exact: true }).locator('option:checked')).toHaveText('Sam');
+  await expect(page.getByLabel('Paid to', { exact: true }).locator('option:checked')).toHaveText('Robin');
   await page.getByLabel('Amount', { exact: true }).fill('5');
   await page.context().setOffline(true);
   await page
-    .getByRole('dialog', { name: 'Log a payment' })
+    .getByRole('dialog', { name: 'Record payment' })
     .getByRole('button', { name: 'Record payment', exact: true })
     .click();
   await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('link', { name: 'Activity', exact: true }).click();
   await expect(page.getByText('Waiting for signal · not counted yet')).toBeVisible();
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem('owewell:outbox') ?? '[]'));
   expect(before).toHaveLength(1);
@@ -404,6 +422,8 @@ test('unfinished work survives sign-in failures and offline payments', async ({ 
   await expect
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('owewell:outbox') ?? '[]').length))
     .toBe(0);
+  await openBalances(page);
+  await expect(page.getByText('$15.00 remaining', { exact: true })).toBeVisible();
 });
 
 test('an uneven equal split explains the preview and names its saved rounding share', async ({ page }) => {

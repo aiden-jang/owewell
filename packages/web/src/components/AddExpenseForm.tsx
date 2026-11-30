@@ -254,7 +254,7 @@ export function AddExpenseForm({
     <form onSubmit={(e) => void onSubmit(e)} className="entry-form space-y-3.5">
       <fieldset disabled={submitting} className="entry-fields min-w-0 space-y-3.5">
         {/* Keep the amount prominent while preserving digit-based sizing on narrow screens. */}
-        <div className="entry-amount">
+        <div className="entry-amount expense-total">
           <span className="entry-amount-label">Expense total</span>
           <div className="flex items-baseline justify-center gap-1">
             <span aria-hidden className="font-display text-2xl font-semibold text-faint">
@@ -290,16 +290,21 @@ export function AddExpenseForm({
           Who paid?
           <PayerSelect members={members} value={payerId} onChange={setPayerId} />
         </label>
-        <ExpenseExtras
-          date={date}
-          setDate={setDate}
-          category={category}
-          setCategory={setCategory}
-          note={note}
-          setNote={setNote}
-          expanded={!!source}
-        />
 
+        <p className="text-sm font-medium text-ink [overflow-wrap:anywhere]">
+          {chosen.length ? (
+            <>
+              Split with{' '}
+              {chosen
+                .slice(0, 2)
+                .map((member) => member.displayName)
+                .join(', ')}
+              {chosen.length > 2 && ` and ${chosen.length - 2} more`}
+            </>
+          ) : (
+            'Select who shares this expense'
+          )}
+        </p>
         <SelectField
           value={method}
           onChange={(e) => setMethod(e.target.value as SplitMethod)}
@@ -363,6 +368,15 @@ export function AddExpenseForm({
           </p>
         )}
 
+        <ExpenseExtras
+          date={date}
+          setDate={setDate}
+          category={category}
+          setCategory={setCategory}
+          note={note}
+          setNote={setNote}
+          expanded={!!source}
+        />
         {method === 'EQUAL' && shares && new Set(shares.map((share) => share.owedCents)).size > 1 && (
           <p className="text-xs leading-relaxed text-muted">
             The total needs a rounding cent. The saved expense will show who has it.

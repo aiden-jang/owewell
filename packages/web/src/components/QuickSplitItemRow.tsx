@@ -107,7 +107,6 @@ export default function QuickSplitItemRow({
           placeholder="0.00"
           inputMode="decimal"
           className={`${inputClass} tnum split-amount-input`}
-          aria-label={`Item ${index + 1} amount`}
           aria-invalid={amountError !== null}
           aria-describedby={amountError ? `amount-error-${item.id}` : undefined}
         />

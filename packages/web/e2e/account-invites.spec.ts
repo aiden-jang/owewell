@@ -1,5 +1,5 @@
 import { expect, expectNoHorizontalOverflow, signIn, test } from './fixtures';
-import { dinner, read, record, share } from './ledger-fixtures';
+import { dinner, openBalances, read, record, share } from './ledger-fixtures';
 
 test('an invite address requests review and a seat is claimed only after a deliberate click', async ({
   page,
@@ -110,6 +110,7 @@ test('same-name members have matching numbered labels on payments and invitation
   const { path, url } = await dinner(page, ['Sam', 'Sam']);
   const token = await share(page, path);
   await page.goto(url);
+  await openBalances(page);
   const copies = [];
   for (const n of [0, 1]) {
     await page.getByRole('button', record).nth(n).click();

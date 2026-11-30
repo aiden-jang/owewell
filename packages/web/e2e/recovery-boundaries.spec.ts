@@ -6,7 +6,7 @@ test('saving the sign-in snapshot leaves the newer draft intact across tabs and 
 }) => {
   await page.route('**/login?**', (route) => route.fulfill({ body: 'Test sign-in' }));
   await page.goto('/split');
-  const amount = page.getByLabel('Item 1 amount');
+  const amount = page.getByLabel('Bill amount');
   await page.getByLabel('Person 2 name').fill('Sam');
   await amount.fill('40');
   await page.getByRole('button', { name: 'Sign in to save split' }).click();
@@ -17,10 +17,10 @@ test('saving the sign-in snapshot leaves the newer draft intact across tabs and 
 
   const olderEditor = await context.newPage();
   await olderEditor.goto('/split');
-  await expect(olderEditor.getByLabel('Item 1 amount')).toHaveValue('40.00');
+  await expect(olderEditor.getByLabel('Bill amount')).toHaveValue('40.00');
   const calculator = await context.newPage();
   await calculator.goto('/split');
-  const editedAmount = calculator.getByLabel('Item 1 amount');
+  const editedAmount = calculator.getByLabel('Bill amount');
   await expect(editedAmount).toHaveValue('40.00');
   await editedAmount.fill('87.50');
   await calculator.getByLabel('Person 2 name').focus();

@@ -34,7 +34,6 @@ export function ActivityFeed({
   onCategoryFilter,
   onOpenExpense,
   onUndoSettlement,
-  onAddExpense,
   breakdown,
 }: {
   expenses: Expense[];
@@ -52,7 +51,6 @@ export function ActivityFeed({
   onCategoryFilter: (key: string | null) => void;
   onOpenExpense: (expenseId: string) => void;
   onUndoSettlement: (settlementId: string) => Promise<void>;
-  onAddExpense: () => void;
   /**
    * The spend breakdown, rendered under the filters.
    *
@@ -160,6 +158,26 @@ export function ActivityFeed({
 
   return (
     <>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-base font-semibold text-ink">Recent activity</h2>
+        {visibleTotal > 0 && (
+          <span className="tnum text-sm text-muted">
+            {fmt(visibleTotal)}{' '}
+            {lensActive
+              ? relationFilter === 'owes'
+                ? 'owed'
+                : relationFilter === 'paid'
+                  ? 'paid'
+                  : 'spent'
+              : 'spent'}
+            {/* A whole-ledger average has no business beside a filtered total. */}
+            {!filtering && perPersonCents > 0 && (
+              <span className="text-faint"> · {fmt(perPersonCents)} avg/person</span>
+            )}
+          </span>
+        )}
+      </div>
+
       {activity.length > 0 && breakdown}
       {/* Below the breakdown: these filter the list underneath, not the chart. */}
       {activity.length > 0 && (
@@ -244,25 +262,6 @@ export function ActivityFeed({
       )}
 
       <section className="mt-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold text-ink">Activity</h2>
-          {visibleTotal > 0 && (
-            <span className="tnum text-sm text-muted">
-              {fmt(visibleTotal)}{' '}
-              {lensActive
-                ? relationFilter === 'owes'
-                  ? 'owed'
-                  : relationFilter === 'paid'
-                    ? 'paid'
-                    : 'spent'
-                : 'spent'}
-              {/* A whole-ledger average has no business beside a filtered total. */}
-              {!filtering && perPersonCents > 0 && (
-                <span className="text-faint"> · {fmt(perPersonCents)} avg/person</span>
-              )}
-            </span>
-          )}
-        </div>
         {/* Align the icon with the first line when the lock note wraps. */}
         {settlements.length > 0 && (
           <p className="mt-2 flex items-start gap-1.5 text-xs text-faint">
@@ -296,18 +295,8 @@ export function ActivityFeed({
             <EmptyState
               tone="invite"
               icon="receipt"
-              title="Nothing yet."
-              body="No receipts. Suspiciously peaceful. Add one to start the tab."
-              action={
-                <button
-                  type="button"
-                  onClick={() => onAddExpense()}
-                  data-focus-return="add-expense"
-                  className="btn-gradient inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition active:scale-[0.98]"
-                >
-                  <Icon name="plus" size={15} /> Add expense
-                </button>
-              }
+              title="No expenses yet"
+              body="Expenses and recorded payments will show up here."
             />
           </div>
         ) : filtering && visibleActivity.length === 0 ? (

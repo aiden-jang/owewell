@@ -7,19 +7,19 @@ test('competing calculator edits stay recoverable from either tab and after clos
   await signIn(page);
   await page.goto('/split');
   await page.getByLabel('Person 2 name').fill('Sam');
-  await page.getByLabel('Item 1 amount').fill('40');
+  await page.getByLabel('Bill amount').fill('40');
   await page.getByText('Details & split options').click();
   await page.getByLabel('Item 1 description').fill('Dinner');
   await page.reload();
-  await expect(page.getByLabel('Item 1 amount')).toHaveValue('40.00');
+  await expect(page.getByLabel('Bill amount')).toHaveValue('40.00');
 
   const newer = await context.newPage();
   await newer.goto('/split');
-  await expect(newer.getByLabel('Item 1 amount')).toHaveValue('40.00');
-  await newer.getByLabel('Item 1 amount').fill('87.50');
+  await expect(newer.getByLabel('Bill amount')).toHaveValue('40.00');
+  await newer.getByLabel('Bill amount').fill('87.50');
   await newer.getByLabel('Person 2 name').focus();
   await newer.reload();
-  await expect(newer.getByLabel('Item 1 amount')).toHaveValue('87.50');
+  await expect(newer.getByLabel('Bill amount')).toHaveValue('87.50');
 
   const description = 'Late-night dinner by the waterfront with everyone';
   await context.setOffline(true);
@@ -30,9 +30,9 @@ test('competing calculator edits stay recoverable from either tab and after clos
   await context.setOffline(false);
   await page.reload();
   await expect(staleDescription).toHaveValue(description);
-  await expect(page.getByLabel('Item 1 amount')).toHaveValue('40.00');
+  await expect(page.getByLabel('Bill amount')).toHaveValue('40.00');
   await newer.reload();
-  await expect(newer.getByLabel('Item 1 amount')).toHaveValue('87.50');
+  await expect(newer.getByLabel('Bill amount')).toHaveValue('87.50');
   await newer.close();
 
   const picker = page.getByLabel('Open another saved draft');
@@ -40,15 +40,15 @@ test('competing calculator edits stay recoverable from either tab and after clos
   await expect(picker).toBeVisible();
   await expectNoHorizontalOverflow(page);
   await picker.selectOption({ index: 1 });
-  await expect(page.getByLabel('Item 1 amount')).toHaveValue('87.50');
+  await expect(page.getByLabel('Bill amount')).toHaveValue('87.50');
   await expect(picker.locator('option').nth(1)).toContainText(description);
   await page.reload();
-  await expect(page.getByLabel('Item 1 amount')).toHaveValue('87.50');
+  await expect(page.getByLabel('Bill amount')).toHaveValue('87.50');
   await page.getByRole('button', { name: 'Save to my account' }).click();
   await expect(page).toHaveURL(/\/groups\//);
   await page.goto('/split');
   await expect(staleDescription).toHaveValue(description);
-  await expect(page.getByLabel('Item 1 amount')).toHaveValue('40.00');
+  await expect(page.getByLabel('Bill amount')).toHaveValue('40.00');
   await expect(picker).toHaveCount(0);
 });
 

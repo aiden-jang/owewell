@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { GroupSummary } from '../lib/groups';
 
 /**
@@ -65,7 +65,10 @@ async function open(groups: GroupSummary[] = [group()]) {
   const { DashboardPage } = await import('./DashboardPage');
   render(
     <MemoryRouter>
-      <DashboardPage />
+      <Routes>
+        <Route path="/" element={<DashboardPage />} />
+        <Route path="/groups/new1" element={<Link to="/">Your groups</Link>} />
+      </Routes>
     </MemoryRouter>,
   );
   // Wait for the first load, so tests never race the skeleton.
@@ -150,7 +153,8 @@ describe('creating a group', () => {
     await waitFor(() => expect(create).toHaveBeenCalledWith('Ski trip', expect.any(String), 'u1'));
     // Re-opening must not show the previous name still sitting there.
     await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument());
-    await user.click(screen.getByRole('button', { name: /new/i }));
+    await user.click(await screen.findByRole('link', { name: 'Your groups' }));
+    await user.click(await screen.findByRole('button', { name: /^new$/i }));
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
 

@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { expect, expectNoHorizontalOverflow, signIn, test } from './fixtures';
-import { dinner } from './ledger-fixtures';
+import { dinner, openBalances } from './ledger-fixtures';
 
 async function expectPlaceholderContrast(field: Locator, minimum = 4.5) {
   await expect(field).toBeVisible();
@@ -61,6 +61,7 @@ test('calculator dropdowns reserve space for their arrows and keep native select
   const name = 'AlexandriaMontgomeryWithAnUnbrokenName';
   await page.getByPlaceholder('Person 2').fill(name);
   await page.getByLabel('different people paid').check();
+  await page.getByText('Change whose share is shown', { exact: true }).click();
   const selects = page.getByRole('combobox');
   await expect(selects).toHaveCount(4);
   for (const select of await selects.all()) {
@@ -83,7 +84,7 @@ for (const theme of ['warm', 'dark']) {
     await page.goto('/split');
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expectPlaceholderContrast(page.getByLabel('Person 2 name'));
-    await expectPlaceholderContrast(page.getByLabel('Item 1 amount'), 3);
+    await expectPlaceholderContrast(page.getByLabel('Bill amount'), 3);
     await page.getByText('Add a tip', { exact: true }).click();
     await expectPlaceholderContrast(page.getByLabel('Custom tip percentage'));
     await expectNoHorizontalOverflow(page);
@@ -128,10 +129,12 @@ for (const theme of ['warm', 'dark']) {
       });
       expect(expense.ok()).toBe(true);
       await page.goto(`/groups/${group.id}`);
+      await openBalances(page);
       await expect(page.getByText('1 transfer left')).toBeVisible();
       for (const mode of ['settlement', 'record']) {
-        if (mode === 'record') await page.getByRole('button', { name: 'Log a payment', exact: true }).click();
-        const scope = mode === 'record' ? page.getByRole('dialog', { name: 'Log a payment' }) : page;
+        if (mode === 'record')
+          await page.getByRole('button', { name: 'Record a different amount', exact: true }).click();
+        const scope = mode === 'record' ? page.getByRole('dialog', { name: 'Record payment' }) : page;
         const method = scope
           .getByRole('combobox', { name: 'Payment method', exact: true })
           .filter({ visible: true });
@@ -141,7 +144,7 @@ for (const theme of ['warm', 'dark']) {
         await expect(method).toHaveCSS('outline-style', 'none');
         await page
           .getByRole('heading', {
-            name: mode === 'record' ? 'Log a payment' : 'Payment controls',
+            name: mode === 'record' ? 'Record payment' : 'Payment controls',
             exact: true,
           })
           .click();

@@ -68,7 +68,11 @@ export function useGroupActions(id: string, ledger: GroupLedger, invite: InviteL
   }
 
   /** Resolves true when the payment reached the ledger, which is the panel's cue to reset the row. */
-  async function markPaid(payment: SuggestedPayment, method: PaymentMethod): Promise<boolean> {
+  async function markPaid(
+    payment: SuggestedPayment,
+    method: PaymentMethod,
+    onCustomAmount: () => void,
+  ): Promise<boolean> {
     if (recording.current) return false;
     if (payment.ledgerVersion === undefined) {
       void refreshLedger();
@@ -81,6 +85,7 @@ export function useGroupActions(id: string, ledger: GroupLedger, invite: InviteL
         title: 'Record this payment?',
         body: `${payment.fromName} paid ${payment.toName} ${fmt(payment.amountCents)} via ${PAYMENT_METHOD_LABELS[method]}. This updates the group’s balances. No money is sent by owewell.`,
         confirmLabel: 'Record payment',
+        alternative: { label: 'Record a different amount', onSelect: onCustomAmount },
       });
       if (!ok) return false;
       setSettling(true);

@@ -10,7 +10,7 @@ test('Quick Split opens offline after one visit and keeps its draft through reco
 }) => {
   await page.goto('/split');
   await page.getByLabel('Person 2 name').fill('Sam');
-  const amount = page.getByLabel('Item 1 amount');
+  const amount = page.getByLabel('Bill amount');
   await amount.fill('62.50');
   await amount.blur();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);

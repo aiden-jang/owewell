@@ -81,7 +81,6 @@ const PAYMENT: Settlement = {
 const onCategoryFilter = vi.fn();
 const onOpenExpense = vi.fn();
 const onUndoSettlement = vi.fn<(id: string) => Promise<void>>();
-const onAddExpense = vi.fn();
 
 async function open(over: Record<string, unknown> = {}) {
   const { ActivityFeed } = await import('./ActivityFeed');
@@ -98,7 +97,6 @@ async function open(over: Record<string, unknown> = {}) {
       onCategoryFilter={onCategoryFilter}
       onOpenExpense={onOpenExpense}
       onUndoSettlement={onUndoSettlement}
-      onAddExpense={onAddExpense}
       {...over}
     />,
   );
@@ -109,7 +107,7 @@ const rowTexts = () => screen.getAllByRole('listitem').map((li) => li.textConten
 const search = () => screen.getByRole('searchbox');
 
 beforeEach(() => {
-  for (const fn of [onCategoryFilter, onOpenExpense, onAddExpense]) fn.mockReset();
+  for (const fn of [onCategoryFilter, onOpenExpense]) fn.mockReset();
   onUndoSettlement.mockReset().mockResolvedValue(undefined);
 });
 
@@ -395,11 +393,10 @@ describe('how much renders', () => {
 });
 
 describe('when there is nothing to show', () => {
-  it('offers the first expense when the group is empty', async () => {
-    const user = await open({ expenses: [], settlements: [] });
+  it('shows a helpful empty state without filters', async () => {
+    await open({ expenses: [], settlements: [] });
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Add expense/ }));
-    expect(onAddExpense).toHaveBeenCalled();
+    expect(screen.getByText('No expenses yet')).toBeVisible();
   });
 
   it('says what was searched for when a filter empties a real ledger', async () => {

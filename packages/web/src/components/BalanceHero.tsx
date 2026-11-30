@@ -19,7 +19,6 @@ export function BalanceHero({
   suggested,
   currentUserId,
   members,
-  onLogPayment,
   onOpenMembers,
 }: {
   groupName: string;
@@ -30,7 +29,6 @@ export function BalanceHero({
   suggested: SuggestedPayment[];
   currentUserId: string | undefined;
   members: GroupMember[];
-  onLogPayment: () => void;
   onOpenMembers: () => void;
 }): ReactNode {
   const toast = useToast();
@@ -74,7 +72,6 @@ export function BalanceHero({
   return (
     <div className={`balance-hero surface rounded-3xl p-6 sm:p-7 ${settled ? 'text-center' : ''}`}>
       <ReceiptFace className="balance-receipt" />
-      <MemberStrip members={members} onOpen={onOpenMembers} centered={settled} />
       {/* A group with nothing on it is not "settled", it just hasn't started. No mark for that. */}
       {hasActivity && settled && <SettledMark tone={groupSettled ? 'settled' : 'square'} />}
       <p className={`text-sm font-medium text-muted ${hasActivity && settled ? 'mt-4' : ''}`}>
@@ -92,8 +89,8 @@ export function BalanceHero({
       </p>
       <p
         className={`mt-1 font-display font-extrabold tracking-tight ${
-          settled ? 'text-3xl sm:text-4xl' : 'text-5xl sm:text-6xl'
-        } ${!settled && fmt(Math.abs(myNet)).length > 9 ? 'balance-amount-long' : ''} ${settled ? (hasActivity && groupSettled ? 'text-pos' : 'text-ink') : owed ? 'text-gradient' : 'text-neg'}`}
+          settled ? 'balance-status' : 'text-5xl sm:text-6xl'
+        } ${!settled && fmt(Math.abs(myNet)).length > 9 ? 'balance-amount-long' : ''} ${settled ? (hasActivity && groupSettled ? 'text-pos' : 'text-ink') : owed ? 'text-ink' : 'text-neg'}`}
       >
         {!hasActivity ? (
           memberCount < 2 ? (
@@ -170,20 +167,15 @@ export function BalanceHero({
                   : 'Send my balance'}
           </button>
         )}
-        {!hasActivity ? (
-          <p className="mt-4 text-sm text-muted">Add an expense to get the tab going.</p>
-        ) : memberCount < 2 && !balances.some((balance) => balance.former && balance.netCents !== 0) ? (
-          <p className="mt-4 text-sm text-muted">Add someone else before you can log a payment.</p>
-        ) : !groupSettled ? (
-          <button
-            type="button"
-            onClick={onLogPayment}
-            className="tap mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border border-line-strong bg-surface2 px-3.5 py-2 text-sm font-semibold text-ink transition hover:border-accent"
-          >
-            <Icon name="wallet" size={15} /> Log a payment
-          </button>
-        ) : null}
+        {!hasActivity && (
+          <p className="mt-2 text-sm text-muted">
+            {memberCount < 2
+              ? 'Add people by name so you can split expenses together.'
+              : 'Add an expense to get the tab going.'}
+          </p>
+        )}
       </div>
+      <MemberStrip members={members} onOpen={onOpenMembers} centered={settled} />
     </div>
   );
 }

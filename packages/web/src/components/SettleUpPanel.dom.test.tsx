@@ -80,6 +80,7 @@ async function open(suggested: SuggestedPayment[] = [BOB_PAYS, CARA_PAYS]) {
       balances={BALANCES}
       settling={false}
       onMarkPaid={markPaid}
+      viewerId="b"
     />,
   );
   return userEvent.setup();
@@ -111,23 +112,32 @@ describe('the method a payment gets logged as', () => {
    */
   it('follows the pay link that was just opened', async () => {
     const user = await open([BOB_PAYS]);
-    await user.click(within(rowFor('Bob')).getByRole('link', { name: 'Venmo' }));
+    await user.click(within(rowFor('Bob')).getByRole('link', { name: 'Pay Alice in Venmo' }));
     await user.click(markPaidButton('Bob'));
     expect(markPaid).toHaveBeenCalledWith(BOB_PAYS, 'venmo');
   });
 });
 
+it('keeps opened payment apps tied to the viewer’s own transfer', async () => {
+  const user = await open();
+  expect(within(rowFor('Cara')).queryByRole('link', { name: /Venmo/ })).not.toBeInTheDocument();
+  await user.click(within(rowFor('Bob')).getByRole('link', { name: 'Pay Alice in Venmo' }));
+  await user.click(markPaidButton('Cara'));
+  expect(markPaid).toHaveBeenCalledWith(CARA_PAYS, 'cash');
+  expect(markPaidButton('Bob')).toHaveTextContent('Record sent payment');
+});
+
 describe('the row after a pay link is opened', () => {
   it('asks for confirmation that the money actually moved', async () => {
     const user = await open([BOB_PAYS]);
-    await user.click(within(rowFor('Bob')).getByRole('link', { name: 'Venmo' }));
+    await user.click(within(rowFor('Bob')).getByRole('link', { name: 'Pay Alice in Venmo' }));
     expect(markPaidButton('Bob')).toHaveTextContent('Record sent payment');
     expect(screen.getByRole('status')).toHaveTextContent('Payment app opened');
   });
 
   it('goes back to normal once the payment is recorded', async () => {
     const user = await open([BOB_PAYS]);
-    await user.click(within(rowFor('Bob')).getByRole('link', { name: 'Venmo' }));
+    await user.click(within(rowFor('Bob')).getByRole('link', { name: 'Pay Alice in Venmo' }));
     await user.click(markPaidButton('Bob'));
     expect(markPaidButton('Bob')).toHaveTextContent('Record payment');
   });
@@ -136,7 +146,7 @@ describe('the row after a pay link is opened', () => {
   it('keeps waiting when the payment was not recorded', async () => {
     markPaid.mockResolvedValue(false);
     const user = await open([BOB_PAYS]);
-    await user.click(within(rowFor('Bob')).getByRole('link', { name: 'Venmo' }));
+    await user.click(within(rowFor('Bob')).getByRole('link', { name: 'Pay Alice in Venmo' }));
     await user.click(markPaidButton('Bob'));
     expect(markPaidButton('Bob')).toHaveTextContent('Record sent payment');
   });

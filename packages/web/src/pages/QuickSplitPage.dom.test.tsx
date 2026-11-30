@@ -59,7 +59,10 @@ async function fillItem(user: U, index: number, description: string, amount: str
   const details = field.closest('details');
   if (details && !details.open) await user.click(details.querySelector('summary')!);
   await user.type(field, description);
-  await user.type(screen.getByLabelText(`Item ${index} amount`), amount);
+  await user.type(
+    screen.getByLabelText(index === 1 ? /^(Bill amount|Item 1 amount)$/ : `Item ${index} amount`),
+    amount,
+  );
 }
 
 /** Every "A owes B $x" line currently on screen. */
@@ -78,7 +81,7 @@ beforeEach(() => {
 
 it('waits for a second named person before presenting or copying a split', async () => {
   const user = await open();
-  await user.type(screen.getByLabelText('Item 1 amount'), '40');
+  await user.type(screen.getByLabelText('Bill amount'), '40');
   expect(screen.queryByText(/All settled up/)).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Copy summary' })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Sign in to save split' })).toBeDisabled();
@@ -88,7 +91,7 @@ it('waits for a second named person before presenting or copying a split', async
 it('recalculates an active tip when the original amount is cleared and replaced', async () => {
   const user = await open();
   await namePeople(user, 'Alex', 'Sam');
-  const bill = screen.getByLabelText('Item 1 amount');
+  const bill = screen.getByLabelText('Bill amount');
   await user.type(bill, '40');
   await user.click(screen.getByText('Add a tip', { exact: true }));
   await user.click(screen.getByRole('button', { name: /^20%$/ }));
@@ -102,14 +105,14 @@ it('recalculates an active tip when the original amount is cleared and replaced'
 it('keeps the bill open if storage cannot preserve it through sign-in', async () => {
   const user = await open();
   await namePeople(user, 'Alex', 'Sam');
-  await user.type(screen.getByLabelText('Item 1 amount'), '40');
+  await user.type(screen.getByLabelText('Bill amount'), '40');
   const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new Error('Full');
   });
   try {
     await user.click(screen.getByRole('button', { name: 'Sign in to save split' }));
     expect(screen.getByRole('alert')).toHaveTextContent('couldn’t keep your bill');
-    expect(screen.getByLabelText('Item 1 amount')).toHaveValue('40.00');
+    expect(screen.getByLabelText('Bill amount')).toHaveValue('40.00');
     expect(authStub.login).not.toHaveBeenCalled();
   } finally {
     write.mockRestore();
@@ -130,7 +133,7 @@ describe('the split itself', () => {
 
   it('starts with a bill amount and keeps optional controls behind a disclosure', async () => {
     const user = await open();
-    expect(screen.getByLabelText('Item 1 amount')).toBeVisible();
+    expect(screen.getByLabelText('Bill amount')).toBeVisible();
     expect(screen.getByLabelText('Item 1 description')).not.toBeVisible();
     await user.click(screen.getByText('Details & split options'));
     expect(screen.getByLabelText('Item 1 description')).toBeVisible();
@@ -143,11 +146,11 @@ describe('the split itself', () => {
     await namePeople(user, 'Alice', 'Bob');
     const payer = screen.getByRole('combobox', { name: 'Who paid?' });
     await user.selectOptions(payer, payer.querySelectorAll('option')[1]!);
-    await user.type(screen.getByLabelText('Item 1 amount'), '-5');
-    expect(screen.getByLabelText('Item 1 amount')).toHaveAttribute('aria-invalid', 'true');
+    await user.type(screen.getByLabelText('Bill amount'), '-5');
+    expect(screen.getByLabelText('Bill amount')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('alert')).toHaveTextContent('greater than zero');
-    await user.clear(screen.getByLabelText('Item 1 amount'));
-    await user.type(screen.getByLabelText('Item 1 amount'), '40');
+    await user.clear(screen.getByLabelText('Bill amount'));
+    await user.type(screen.getByLabelText('Bill amount'), '40');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(owedLines()).toEqual(['Alice owes Bob$20.00']);
   });
@@ -155,7 +158,7 @@ describe('the split itself', () => {
   it('does not expose an incomplete split while a nonblank item is invalid', async () => {
     const user = await open();
     await namePeople(user, 'Alice', 'Bob');
-    await user.type(screen.getByLabelText('Item 1 amount'), '40');
+    await user.type(screen.getByLabelText('Bill amount'), '40');
     await user.click(screen.getByRole('button', { name: '+ Add item' }));
     const second = screen.getByLabelText('Item 2 amount');
     expect(screen.getByRole('button', { name: 'Copy summary' })).toBeEnabled();
@@ -171,7 +174,8 @@ describe('the split itself', () => {
     const user = await open();
     await user.click(screen.getByRole('button', { name: /Try a \$48 example/ }));
     expect(screen.getByLabelText('Item 1 description')).toHaveValue('Dinner (example)');
-    expect(owedLines()).toEqual(['Sam owes You$16.00', 'Jo owes You$16.00']);
+    expect(owedLines()).toEqual(['Sam owes you$16.00', 'Jo owes you$16.00']);
+    expect(screen.getByText('You’re owed').parentElement).toHaveTextContent('$32.00');
   });
 
   it('hides the example action as soon as a visitor starts their own bill', async () => {
@@ -431,49 +435,10 @@ describe('the odd cent', () => {
     const withoutGap = owedLines();
 
     await user.clear(screen.getByLabelText('Item 1 description'));
-    await user.clear(screen.getByLabelText('Item 1 amount'));
+    await user.clear(screen.getByLabelText('Bill amount'));
     await user.click(screen.getByRole('button', { name: /Add item/i }));
     await fillItem(user, 2, 'Dinner', '10.00');
 
     expect(owedLines()).toEqual(withoutGap);
-  });
-});
-
-describe('the verdict', () => {
-  /*
-   * Generated from the numbers, so it is only ever true, and ordered rarest first: an earlier
-   * version led with "one person paid for everything", which is the default arrangement and fired on
-   * nearly every bill until it stopped reading as a remark.
-   */
-  it('notices when somebody owes nothing at all', async () => {
-    const user = await open();
-    await namePeople(user, 'Alice', 'Bob', 'Cara');
-    await fillItem(user, 1, 'Dinner', '40.00');
-    await user.selectOptions(screen.getByLabelText('Item 1 split method'), 'EXACT');
-    await user.type(screen.getByLabelText('Alice $ for item 1'), '20');
-    await user.type(screen.getByLabelText('Bob $ for item 1'), '20');
-    await user.type(screen.getByLabelText('Cara $ for item 1'), '0');
-
-    expect(screen.getByText('Cara owes nothing. Must be nice.')).toBeInTheDocument();
-  });
-
-  it('notices a share that is lopsided on purpose rather than by a rounding cent', async () => {
-    const user = await open();
-    await namePeople(user, 'Alice', 'Bob');
-    await fillItem(user, 1, 'Dinner', '100.00');
-    await user.selectOptions(screen.getByLabelText('Item 1 split method'), 'EXACT');
-    await user.type(screen.getByLabelText('Alice $ for item 1'), '10');
-    await user.type(screen.getByLabelText('Bob $ for item 1'), '90');
-
-    expect(screen.getByText('Bob got the steak.')).toBeInTheDocument();
-  });
-
-  // An even split is the ordinary case, and a remark on every ordinary bill is furniture.
-  it('stays quiet on a plain even split', async () => {
-    const user = await open();
-    await namePeople(user, 'Alice', 'Bob');
-    await fillItem(user, 1, 'Dinner', '40.00');
-
-    expect(screen.queryByText(/Must be nice|got the steak|allegedly/)).not.toBeInTheDocument();
   });
 });

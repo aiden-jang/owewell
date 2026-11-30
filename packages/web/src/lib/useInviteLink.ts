@@ -41,7 +41,7 @@ export function useInviteLink(group: GroupDetail | null, ownerId?: string): Invi
   useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
 
   const unclaimed = (group?.members ?? []).filter((m) => m.isPlaceholder).length;
-  const needsPeople = !!group && !group.archived && ((group.members?.length ?? 0) === 1 || unclaimed > 0);
+  const needsPeople = !!group && !group.archived && unclaimed > 0;
 
   const groupId = group?.id;
   const serverToken = group?.shareToken;

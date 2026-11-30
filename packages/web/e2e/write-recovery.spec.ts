@@ -1,3 +1,4 @@
+import { openBalances } from './ledger-fixtures';
 import { expect, expectNoHorizontalOverflow, signIn, test, type Page } from './fixtures';
 
 async function read(page: Page, path: string) {
@@ -40,6 +41,7 @@ const record = { name: 'Record payment', exact: true };
 const stale = 'Group balances changed. Review them before recording this payment.';
 
 async function confirmPayment(tab: Page) {
+  await openBalances(tab);
   await tab.getByRole('button', record).click();
   const confirmation = tab.getByRole('dialog', { name: 'Record this payment?' });
   await expect(confirmation).toContainText('Sam paid Robin $20.00');
@@ -96,7 +98,7 @@ test('the same calculator bill opens its saved group after a stale tab retries',
   context,
 }) => {
   await signIn(page);
-  const amount = (tab: Page) => tab.getByLabel('Item 1 amount');
+  const amount = (tab: Page) => tab.getByLabel('Bill amount');
   const save = (tab: Page) => tab.getByRole('button', { name: 'Save to my account' });
   await page.goto('/split');
   await page.getByLabel('Person 2 name').fill('Sam');

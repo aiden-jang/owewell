@@ -40,7 +40,6 @@ test('a complete group task works with keyboard controls and enlarged text', asy
   const name = `Keyboard check ${Date.now()}`;
   await page.keyboard.type(name);
   await activate(page, page.getByRole('button', { name: 'Create', exact: true }));
-  await activate(page, page.getByRole('link').filter({ hasText: name }));
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Switch group', exact: true })).toBeVisible();
   const options = page.getByRole('button', { name: 'Group options', exact: true });
@@ -70,9 +69,10 @@ test('a complete group task works with keyboard controls and enlarged text', asy
   await activate(page, page.getByRole('dialog').getByRole('button', { name: 'Add expense', exact: true }));
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(add).toBeFocused();
+  await activate(page, page.getByRole('link', { name: 'Balances', exact: true }));
   await expect(page.getByText('1 transfer left')).toBeVisible();
 
-  const log = page.getByRole('button', { name: 'Log a payment', exact: true });
+  const log = page.getByRole('button', { name: 'Record a different amount', exact: true });
   await activate(page, log);
   await tabTo(page, page.getByLabel('Who paid', { exact: true }));
   await page.keyboard.press('s');
@@ -94,7 +94,7 @@ test('a complete group task works with keyboard controls and enlarged text', asy
   await page.keyboard.type('20');
   await expect(page.getByText('Sam paid Robin', { exact: false })).toBeVisible();
   await activate(page, page.getByRole('dialog').getByRole('button', { name: 'Record payment', exact: true }));
-  await expect(page.getByRole('dialog', { name: 'Log a payment' })).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Record payment' })).toBeHidden();
   await expect(page.getByRole('status').filter({ hasText: 'Payment recorded' })).toBeVisible();
   await expect(page.getByText('All settled', { exact: true })).toBeVisible();
   await expect(page.locator('.toast')).toHaveCount(0);
