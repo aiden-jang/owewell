@@ -13,6 +13,12 @@ import './calculator.css';
 import './groups.css';
 import './shared.css';
 import './forms.css';
+import './group-sheets.css';
+import './members.css';
+import './itemized.css';
+import './expense-detail.css';
+import './payment-receipt.css';
+import './offline-edit.css';
 import { initTheme } from './lib/theme';
 
 // Initialize the app's theme controls after the shell has applied the early palette.

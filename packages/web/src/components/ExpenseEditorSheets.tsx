@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { GroupDetail } from '../lib/groups';
 import type { Expense } from '../lib/expenses';
+import { fullDay } from '../lib/relativeTime';
 import { Sheet } from './Sheet';
 import { ExpenseDetail } from './ExpenseDetail';
 import { AddExpenseForm } from './AddExpenseForm';
@@ -14,6 +15,7 @@ import {
 type Props = {
   group: GroupDetail;
   detailExpense: Expense | null;
+  pendingEdit?: boolean;
   viewerId: string | undefined;
   locked: boolean;
   onCloseDetail: () => void;
@@ -26,6 +28,7 @@ type Props = {
 export function ExpenseEditorSheets({
   group,
   detailExpense,
+  pendingEdit = false,
   viewerId,
   locked,
   onCloseDetail,
@@ -58,10 +61,20 @@ export function ExpenseEditorSheets({
   };
   return (
     <>
-      <Sheet open={!!detailExpense} onClose={onCloseDetail} title={detailExpense?.description ?? 'Expense'}>
+      <Sheet
+        open={!!detailExpense}
+        onClose={onCloseDetail}
+        title={detailExpense?.description ?? 'Expense'}
+        subtitle={
+          detailExpense
+            ? `${group.name} · ${fullDay(detailExpense.date, { month: 'short', day: 'numeric', year: 'numeric' })}`
+            : undefined
+        }
+      >
         {detailExpense && (
           <ExpenseDetail
             expense={detailExpense}
+            pendingEdit={pendingEdit}
             members={group.members}
             viewerId={viewerId}
             locked={locked}

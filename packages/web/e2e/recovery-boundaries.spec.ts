@@ -167,7 +167,7 @@ test('invite replacement and revocation reach a second tab and each claim names 
   const old = await link.inputValue();
   await expect(secondLink).toHaveValue(old);
 
-  await page.getByRole('button', { name: 'New link', exact: true }).click();
+  await page.getByRole('button', { name: 'Replace link', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'New link', exact: true }).click();
   await expect(link).not.toHaveValue(old);
   const replacement = await link.inputValue();

@@ -311,6 +311,7 @@ export function DashboardPage(): ReactNode {
         open={creatingOpen}
         onClose={closeCreate}
         title="New group"
+        subtitle="Your tabs"
         autoFocusField
         closeDisabled={creating}
       >

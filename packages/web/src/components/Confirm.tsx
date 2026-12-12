@@ -9,11 +9,12 @@ import {
   type Ref,
 } from 'react';
 import { useDialogFocus } from '../lib/useDialogFocus';
+import { Icon } from './Icon';
 
 interface ConfirmOptions {
   title: string;
-  body?: string;
-  details?: ReactNode;
+  body?: ReactNode;
+  comparison?: { heading: string; subtitle: string; content: ReactNode };
   confirmLabel?: string;
   cancelLabel?: string;
   onDismiss?: () => void;
@@ -71,6 +72,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }): ReactNod
   const confirmRef = useRef<HTMLButtonElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const bodyId = useId();
+  const comparison = pending?.comparison;
 
   const dismiss = useCallback(() => settle(false, true), [settle]);
   useDialogFocus(dialogRef, pending !== null, dismiss, () =>
@@ -82,7 +84,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }): ReactNod
       {children}
       {pending && (
         <div
-          className={`animate-fade fixed inset-0 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center sm:p-4 ${pending.details ? 'z-60' : 'z-50'}`}
+          className={`animate-fade fixed inset-0 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center ${comparison ? 'sheet-backdrop z-60' : 'z-50 sm:p-4'}`}
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) dismiss();
@@ -98,15 +100,53 @@ export function ConfirmProvider({ children }: { children: ReactNode }): ReactNod
             aria-describedby={pending.body ? bodyId : undefined}
             tabIndex={-1}
             /* Fade in without moving the answer while somebody is trying to press it. */
-            className={`animate-fade surface max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-xl shadow-black/40 sm:rounded-3xl sm:pb-6 ${pending.details ? 'sm:max-w-xl' : 'sm:max-w-sm'}`}
+            className={
+              comparison
+                ? 'sheet-dialog notes-sheet animate-fade surface flex w-full min-w-0 flex-col overflow-hidden'
+                : 'animate-fade surface max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-xl shadow-black/40 sm:max-w-sm sm:rounded-3xl sm:pb-6'
+            }
           >
-            <h2 className="break-words font-display text-xl font-semibold tracking-tight">{pending.title}</h2>
-            {pending.body && (
-              <p id={bodyId} className="mt-2 text-sm text-muted">
-                {pending.body}
-              </p>
+            {comparison ? (
+              <>
+                <div className="sheet-header flex items-center justify-between">
+                  <div className="min-w-0">
+                    <h2>{comparison.heading}</h2>
+                    <p className="truncate">{comparison.subtitle}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={dismiss}
+                    aria-label="Decide later"
+                    title="Decide later"
+                    className="tap grid place-items-center rounded-full"
+                  >
+                    <Icon name="x" size={18} />
+                  </button>
+                </div>
+                <div
+                  className="sheet-content offline-review overflow-y-auto"
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Compare versions"
+                >
+                  <p id={bodyId} className="text-muted">
+                    {pending.body}
+                  </p>
+                  {comparison.content}
+                </div>
+              </>
+            ) : (
+              <>
+                <h2 className="break-words font-display text-xl font-semibold tracking-tight">
+                  {pending.title}
+                </h2>
+                {pending.body && (
+                  <p id={bodyId} className="mt-2 text-sm text-muted">
+                    {pending.body}
+                  </p>
+                )}
+              </>
             )}
-            {pending.details}
             {pending.alternative && (
               <button
                 type="button"
@@ -120,8 +160,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }): ReactNod
                 {pending.alternative.label}
               </button>
             )}
-            <div className="mt-6 flex flex-wrap justify-end gap-2">
-              {pending.onDismiss && (
+            <div className={comparison ? 'offline-actions' : 'mt-6 flex flex-wrap justify-end gap-2'}>
+              {pending.onDismiss && !comparison && (
                 <button
                   type="button"
                   onClick={dismiss}

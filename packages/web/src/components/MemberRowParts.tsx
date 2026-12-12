@@ -1,44 +1,115 @@
 import type { ReactNode } from 'react';
-import type { MoneyFormatter } from '@owewell/shared';
+import { formatMoney } from '@owewell/shared';
+import type { Balance, GroupMember } from '../lib/groups';
+import { Avatar } from './Avatar';
 import { Icon } from './Icon';
 
-/** What a member's net position reads as on their row. Empty before the group has any activity. */
-export function balanceLabel(
-  netCents: number,
-  hasActivity: boolean,
-  fmt: MoneyFormatter,
-): { text: string; tone: string } {
-  // No expenses yet means nobody is settled OR unsettled — there's just nothing owed. Don't label
-  // a brand-new member "settled up"; that only makes sense once there's been something to settle.
-  if (!hasActivity) return { text: '', tone: 'text-muted' };
-  if (netCents === 0) return { text: 'settled up', tone: 'text-muted' };
-  const amount = fmt(Math.abs(netCents));
-  return netCents > 0
-    ? { text: `is owed ${amount}`, tone: 'text-pos' }
-    : { text: `owes ${amount}`, tone: 'text-neg' };
+// A balance describes the member's net position across the whole group. It need not be a
+// transfer to or from the viewer, even when the viewer has the opposite sign.
+function MemberBalance({ cents, self }: { cents: number; self: boolean }): ReactNode {
+  const position =
+    cents > 0
+      ? { sign: '+', tone: 'text-pos', label: self ? 'Owed to you' : 'Is owed' }
+      : cents < 0
+        ? { sign: '−', tone: 'text-neg', label: self ? 'You owe' : 'Owes' }
+        : { sign: '', tone: 'text-muted', label: 'Settled up' };
+  return (
+    <div className="member-balance tnum">
+      <strong className={position.tone}>
+        {position.sign}
+        {formatMoney(Math.abs(cents))}
+      </strong>
+      <small>{position.label}</small>
+    </div>
+  );
 }
 
-/** One of the small pill buttons under a row, once its actions are open. */
-export function RowAction({
-  onClick,
-  label,
-  icon,
-  danger = false,
+export function MemberSummary({
+  member,
+  name,
+  self,
+  balance,
+  canRemove,
+  open,
+  disabled,
+  onToggle,
+  onRename,
+  onHandles,
+  onRemove,
 }: {
-  onClick: () => void;
-  label: string;
-  icon: 'pencil' | 'wallet' | 'x';
-  danger?: boolean;
+  member: GroupMember;
+  name: string;
+  self: boolean;
+  balance: Balance | undefined;
+  canRemove: boolean;
+  open: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+  onRename: () => void;
+  onHandles: () => void;
+  onRemove: () => void;
 }): ReactNode {
+  // A named placeholder has no account to manage its own payment handles yet.
+  const canSetHandles = self || member.isPlaceholder;
+  const hasOptions = canSetHandles || canRemove;
+  const role = member.role === 'OWNER' ? 'Group owner' : member.isPlaceholder ? 'Added by name' : 'Member';
+  const actionsId = `member-actions-${member.userId}`;
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`tap inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-xs font-medium transition hover:border-line-strong hover:bg-surface2 ${
-        danger ? 'text-neg' : 'text-muted hover:text-ink'
-      }`}
-    >
-      <Icon name={icon} size={13} /> {label}
-    </button>
+    <>
+      <div className="member-summary" data-self={self}>
+        <Avatar name={member.displayName} />
+        <div className="member-info">
+          <div>
+            <strong>
+              <bdi>{name}</bdi>
+              {self && ' (you)'}
+            </strong>
+            <small>{role}</small>
+          </div>
+          {balance && <MemberBalance cents={balance.netCents} self={self} />}
+        </div>
+        {hasOptions && (
+          <button
+            type="button"
+            className="member-options"
+            disabled={disabled}
+            onClick={onToggle}
+            id={`member-options-${member.userId}`}
+            aria-label={`Options for ${name}`}
+            aria-expanded={open}
+            aria-controls={open ? actionsId : undefined}
+          >
+            <Icon name="more" size={18} />
+          </button>
+        )}
+      </div>
+      {hasOptions && open && (
+        <div id={actionsId} role="group" aria-label={`Actions for ${name}`}>
+          {balance && (balance.paidCents > 0 || balance.owedCents > 0) && (
+            <p className="member-breakdown tnum">
+              paid {formatMoney(balance.paidCents)} · share {formatMoney(balance.owedCents)}
+            </p>
+          )}
+          <div className="member-actions">
+            {member.isPlaceholder && (
+              <button type="button" disabled={disabled} onClick={onRename}>
+                <Icon name="pencil" size={16} /> Rename
+              </button>
+            )}
+            {canSetHandles && (
+              <button type="button" disabled={disabled} onClick={onHandles}>
+                <Icon name="wallet" size={16} /> Payment handles
+              </button>
+            )}
+            {canRemove && (
+              <button type="button" disabled={disabled} className="text-neg" onClick={onRemove}>
+                <Icon name="trash" size={16} /> Remove
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </>
   );
 }

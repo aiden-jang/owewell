@@ -1,86 +1,74 @@
-import type { ReactNode } from 'react';
+import type { InviteLink as InviteState } from '../lib/useInviteLink';
 import { Icon } from './Icon';
 
-/** The read-only share link, copy feedback and owner controls for replacing or revoking it. */
-export function InviteLink({
-  link,
-  copied,
-  changing = false,
-  onCopy,
-  headline,
-  hint,
-  isOwner,
-  onRotate,
-  onRevoke,
-}: {
-  link: string;
-  copied: boolean;
-  changing?: boolean;
-  onCopy: () => void;
-  headline?: string;
-  hint?: string;
-  /** Only the owner can break a link everybody already has. The server enforces it too. */
-  isOwner?: boolean;
-  onRotate?: () => void;
-  onRevoke?: () => void;
-}): ReactNode {
+type Props = {
+  groupName: string;
+  invite: Pick<InviteState, 'link' | 'copied' | 'changing' | 'copy' | 'sharingOff' | 'needsPeople'>;
+  isOwner: boolean;
+  onRotate: () => void;
+  onRevoke: () => void;
+};
+
+/** The visible link is safe to select manually when clipboard access is unavailable. */
+export function InviteLink({ groupName, invite, isOwner, onRotate, onRevoke }: Props) {
+  const { link, copied, changing, sharingOff, needsPeople } = invite;
+  if (!link) {
+    return sharingOff ? (
+      <p className="text-sm text-muted" role="status">
+        {isOwner ? 'The invite link is off.' : 'The owner turned off the invite link.'}
+      </p>
+    ) : null;
+  }
+
   return (
-    <div className="mt-4 rounded-2xl border border-accent/25 bg-accent-soft p-4">
-      <p className="text-sm font-medium">{headline ?? 'Group invite link'}</p>
-      <p className="mt-0.5 text-xs text-muted">
-        {hint ??
-          'Anyone with this link can view the group. To edit, choose your existing name and sign in. This connects that spot and its balances to your account.'}
-      </p>
-      <div className="mt-2 flex gap-2">
-        <input
-          readOnly
-          disabled={changing}
-          value={link}
-          onFocus={(e) => e.target.select()}
-          aria-label="Share link"
-          className="min-w-0 flex-1 rounded-xl border border-line bg-field px-3 py-2.5 text-sm text-muted outline-none focus:border-accent"
-        />
-        <button
-          type="button"
-          onClick={onCopy}
-          disabled={changing}
-          aria-label="Copy invite link"
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-medium transition disabled:opacity-60 ${
-            copied ? 'bg-pos/15 text-pos' : 'bg-surface2 hover:bg-surface2/70'
-          }`}
-        >
-          <Icon name={copied ? 'check' : 'copy'} size={15} /> <span>{copied ? 'Copied' : 'Copy'}</span>
-        </button>
-      </div>
-      <p role="status" className={changing ? 'mt-2 text-xs text-muted' : 'sr-only'}>
-        {changing ? 'Updating invite link…' : copied ? 'Invite link copied.' : ''}
-      </p>
-      {/* Owner controls stay next to the link they invalidate; membership survives either action. */}
-      {isOwner && (onRotate || onRevoke) && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-          {onRotate && (
+    <section id="group-invite" className="invite-panel" tabIndex={-1} aria-label="Group invite link">
+      <div className="invite-main">
+        <span className="invite-mark">
+          <Icon name="link" size={23} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2>Invite to {groupName}</h2>
+          <p className="mt-2 text-sm text-muted">
+            Anyone with this link can view the tab.{needsPeople && ' To join, choose your name and sign in.'}
+          </p>
+          <div className="invite-copy">
+            <input
+              readOnly
+              disabled={changing}
+              value={link}
+              onFocus={(event) => event.target.select()}
+              aria-label="Share link"
+              className="min-w-0 flex-1 truncate rounded-xl border bg-canvas px-3.5 text-ink"
+            />
             <button
               type="button"
+              onClick={() => void invite.copy()}
               disabled={changing}
-              onClick={onRotate}
-              className="tap font-medium text-muted transition hover:text-ink hover:underline"
+              aria-label="Copy invite link"
+              className="btn-gradient inline-flex shrink-0 items-center justify-center gap-2 px-4 font-medium transition"
             >
-              New link
+              <Icon name={copied ? 'check' : 'copy'} size={16} />
+              {copied ? 'Copied' : 'Copy link'}
             </button>
-          )}
-          {onRevoke && (
-            <button
-              type="button"
-              disabled={changing}
-              onClick={onRevoke}
-              className="tap font-medium text-muted transition hover:text-neg hover:underline"
-            >
+          </div>
+          <p role="status" className={changing ? 'mt-2 text-xs text-muted' : 'sr-only'}>
+            {changing ? 'Updating invite link…' : copied ? 'Invite link copied.' : ''}
+          </p>
+        </div>
+      </div>
+      {isOwner && (
+        <div className="invite-tools">
+          <p className="text-xs text-muted">Both actions disable the current link.</p>
+          <div className="flex flex-wrap gap-x-5">
+            <button type="button" disabled={changing} onClick={onRotate} className="hover:underline">
+              Replace link
+            </button>
+            <button type="button" disabled={changing} onClick={onRevoke} className="text-neg hover:underline">
               Turn off
             </button>
-          )}
-          <span className="text-faint">Either one stops every copy already sent.</span>
+          </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

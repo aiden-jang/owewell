@@ -1,12 +1,68 @@
-import { formatMoney as fmt, type MoneyFormatter } from '@owewell/shared';
+import { formatMoney as fmt } from '@owewell/shared';
 import { PAYMENT_METHOD_LABELS } from '@owewell/core';
 import { useState, type ReactNode } from 'react';
 import type { SettlementReceiptData } from '../lib/settlementReceipt';
+import { Avatar } from './Avatar';
 import { Icon } from './Icon';
+import { MoneyText } from './MoneyText';
 
-function balanceCopy(cents: number, fmt: MoneyFormatter): string {
-  if (cents === 0) return 'settled up';
-  return cents > 0 ? `owed ${fmt(cents)}` : `owes ${fmt(Math.abs(cents))}`;
+function BalanceCell({ cents }: { cents: number }): ReactNode {
+  // Some screen readers skip punctuation, so say which way the balance runs.
+  const amount = fmt(Math.abs(cents));
+  const label = cents === 0 ? 'Settled up' : cents > 0 ? `Is owed ${amount}` : `Owes ${amount}`;
+  const sign = cents === 0 ? '' : cents > 0 ? '+' : '−';
+  return (
+    <td aria-label={label}>
+      {sign}
+      {amount}
+    </td>
+  );
+}
+
+function PaymentBalances({ receipt }: { receipt: SettlementReceiptData }): ReactNode {
+  const { changes, clearedNames, remainingTransfers, remainingCents } = receipt;
+  const wide = changes.some(
+    ({ beforeCents, afterCents }) => Math.max(Math.abs(beforeCents), Math.abs(afterCents)) >= 100_000,
+  );
+  return (
+    <div className="payment-balances">
+      <table aria-label="Payment balances" data-wide={wide}>
+        <thead>
+          <tr>
+            <th scope="col">Balances</th>
+            <th scope="col">Before</th>
+            <th scope="col">Now</th>
+          </tr>
+        </thead>
+        <tbody>
+          {changes.map(({ userId, name, beforeCents, afterCents }) => (
+            <tr key={userId}>
+              <th scope="row">
+                <span className="flex items-center gap-2.5">
+                  <Avatar name={name} size="sm" />
+                  <bdi>{name}</bdi>
+                </span>
+              </th>
+              <BalanceCell cents={beforeCents} />
+              <BalanceCell cents={afterCents} />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {remainingTransfers === 0 ? (
+        <p className="flex items-center gap-2 text-pos">
+          <Icon name="check" size={16} /> Everyone is settled
+        </p>
+      ) : (
+        <p>
+          {clearedNames.length > 0 &&
+            `${clearedNames.join(' and ')} ${clearedNames.length === 1 ? 'is' : 'are'} clear. `}
+          {fmt(remainingCents)} left in {remainingTransfers}{' '}
+          {remainingTransfers === 1 ? 'transfer' : 'transfers'}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function SettlementReceipt({
@@ -20,80 +76,51 @@ export function SettlementReceipt({
 }): ReactNode {
   const [undoing, setUndoing] = useState(false);
   const { settlement } = receipt;
+  const recordedAt = new Date(settlement.createdAt);
   return (
-    <section
-      aria-labelledby="payment-receipt-title"
-      className="surface animate-rise overflow-hidden rounded-2xl"
-    >
-      <div className="flex items-start gap-3 border-b border-dashed border-line-strong px-4 py-4">
-        <span
-          aria-hidden
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent-soft text-pos"
-        >
-          <Icon name="check" size={19} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p role="status" id="payment-receipt-title" className="text-sm font-semibold text-pos">
-            Payment recorded
+    <section className="payment-receipt animate-rise" aria-labelledby="payment-receipt-title">
+      <div className="payment-snapshot">
+        <div className="payment-summary">
+          <p role="status" id="payment-receipt-title">
+            <Icon name="check" size={15} /> Payment recorded
           </p>
-          <p className="mt-0.5 break-words font-display text-3xl font-semibold tracking-tight text-ink">
-            {fmt(settlement.amountCents)}
+          <p
+            className="payment-figure"
+            style={{
+              fontSize: `clamp(1.25rem, ${146 / fmt(settlement.amountCents).length}cqi, var(--payment-figure-size))`,
+            }}
+          >
+            <MoneyText cents={settlement.amountCents} duration={0} compactFraction />
           </p>
-          <p className="mt-0.5 text-sm text-muted [overflow-wrap:anywhere]">
+          <p>
             {receipt.fromName} paid {receipt.toName}
             {settlement.method ? ` via ${PAYMENT_METHOD_LABELS[settlement.method]}` : ''}
           </p>
-          <p className="mt-1 text-xs text-muted">Saved in owewell. No money was transferred by the app.</p>
-          <time className="mt-1 block text-xs text-muted" dateTime={settlement.createdAt}>
-            {new Date(settlement.createdAt).toLocaleString(undefined, {
-              dateStyle: 'medium',
-              timeStyle: 'long',
-            })}
+          <time
+            dateTime={settlement.createdAt}
+            title={recordedAt.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'long' })}
+          >
+            {recordedAt.toLocaleDateString(undefined, { dateStyle: 'medium' })} ·{' '}
+            {recordedAt.toLocaleTimeString(undefined, { timeStyle: 'short' })}
           </time>
         </div>
+        <PaymentBalances receipt={receipt} />
         <button
           type="button"
           onClick={onClose}
           aria-label="Dismiss payment receipt"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface2 hover:text-ink"
+          className="payment-dismiss"
         >
-          <Icon name="x" size={16} />
+          <Icon name="x" size={18} />
         </button>
       </div>
-
-      <div className="grid gap-px bg-line sm:grid-cols-2">
-        {receipt.changes.map((change) => (
-          <div key={change.userId} className="bg-card px-4 py-3">
-            <p className="text-xs font-medium text-muted [overflow-wrap:anywhere]">{change.name}</p>
-            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
-              <span className="tnum text-faint line-through">{balanceCopy(change.beforeCents, fmt)}</span>
-              <Icon name="arrow-right" size={13} className="text-faint" />
-              <strong className={`tnum ${change.afterCents === 0 ? 'text-pos' : 'text-ink'}`}>
-                {balanceCopy(change.afterCents, fmt)}
-              </strong>
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs">
-        <span className="text-muted">
-          {receipt.clearedNames.length > 0
-            ? `${receipt.clearedNames.join(' and ')} ${receipt.clearedNames.length === 1 ? 'is' : 'are'} clear`
-            : 'Balances updated'}
-        </span>
-        <strong className={receipt.remainingTransfers === 0 ? 'text-pos' : 'text-ink'}>
-          {receipt.remainingTransfers === 0
-            ? 'Everyone is settled'
-            : `${fmt(receipt.remainingCents)} left in ${receipt.remainingTransfers} ${receipt.remainingTransfers === 1 ? 'transfer' : 'transfers'}`}
-        </strong>
-      </div>
-      {onUndo && (
-        <div className="px-4 pb-3">
+      <div className="payment-receipt-footer">
+        <p>Recorded in owewell. No money was sent by the app.</p>
+        {onUndo && (
           <button
             type="button"
             disabled={undoing}
-            className="min-h-11 rounded-lg border border-line px-4 text-sm font-medium text-ink hover:bg-surface2 disabled:opacity-50"
+            className="flex min-h-11 items-center gap-2 font-medium hover:underline disabled:opacity-50"
             onClick={async () => {
               if (undoing) return;
               setUndoing(true);
@@ -104,10 +131,11 @@ export function SettlementReceipt({
               }
             }}
           >
+            <Icon name="undo" size={16} />
             {undoing ? 'Undoing…' : 'Undo this payment'}
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </section>
   );
 }

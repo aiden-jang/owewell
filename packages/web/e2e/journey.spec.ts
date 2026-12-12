@@ -15,7 +15,7 @@ async function newGroup(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name: /^(New group|Create your first group)$/ }).click();
   const sheet = page.getByRole('dialog', { name: 'New group' });
   await sheet.getByRole('textbox', { name: 'Group name' }).fill(name);
-  await sheet.getByRole('button', { name: 'Create', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Create group', exact: true }).click();
   await expect(sheet).toBeHidden();
   await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
 }

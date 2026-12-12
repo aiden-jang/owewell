@@ -1,20 +1,12 @@
-import { SelectField } from './SelectField';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Icon } from './Icon';
+import { ReceiptAmount, ReceiptItem, ReceiptPayer, type ItemDraft } from './ReceiptItem';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { formatMoney as fmt, dollarsToCents } from '@owewell/shared';
 import { expensesApi, type Expense } from '../lib/expenses';
 import type { GroupMember } from '../lib/groups';
-import { normalizeAmountInput, updateAmountInput } from '../lib/format';
 import { receiptSharePreview } from '../lib/expenseSharePreview';
 import { CategoryPicker } from './CategoryPicker';
-import {
-  DateField,
-  DescriptionField,
-  FormError,
-  NoteField,
-  PayerSelect,
-  SubmitButton,
-  inputClass,
-} from './FormFields';
+import { DateField, DescriptionField, FormError, NoteField, SubmitButton } from './FormFields';
 import { useExpenseDraft } from '../lib/useExpenseDraft';
 import { saveExpense } from '../lib/saveExpense';
 import type { QueuedCreate, QueuedEdit } from '../lib/outbox';
@@ -23,14 +15,6 @@ import { useExpenseEditorRecovery } from '../lib/useExpenseEditorRecovery';
 
 function centsToInput(cents: number): string {
   return (cents / 100).toFixed(2);
-}
-
-interface ItemDraft {
-  name: string;
-  amount: string;
-  participantIds: Set<string>;
-  /** Who paid for this item. Defaults to the expense payer. */
-  payerId: string;
 }
 
 interface Props {
@@ -93,6 +77,7 @@ export function AddItemizedExpenseForm({
   const initialItems = (): ItemDraft[] =>
     source?.items && source.items.length > 0
       ? source.items.map((it) => ({
+          expanded: false,
           name: it.name,
           amount: centsToInput(it.amountCents),
           participantIds: new Set(
@@ -100,12 +85,16 @@ export function AddItemizedExpenseForm({
           ),
           payerId: it.payerId && (correction || memberIds.has(it.payerId)) ? it.payerId : defaultPayer,
         }))
-      : [{ name: '', amount: '', participantIds: memberIds, payerId: defaultPayer }];
+      : [{ expanded: true, name: '', amount: '', participantIds: memberIds, payerId: defaultPayer }];
   const [tax, setTax] = useState(input?.tax ?? (source?.taxCents ? centsToInput(source.taxCents) : ''));
   const [tip, setTip] = useState(input?.tip ?? (source?.tipCents ? centsToInput(source.tipCents) : ''));
   const [items, setItems] = useState<ItemDraft[]>(() =>
     input
-      ? input.items.map((item) => ({ ...item, participantIds: new Set(item.participantIds) }))
+      ? input.items.map((item) => ({
+          ...item,
+          expanded: !item.name || !item.amount,
+          participantIds: new Set(item.participantIds),
+        }))
       : initialItems(),
   );
   const baseVersion = restored?.baseVersion ?? editing?.version;
@@ -117,21 +106,34 @@ export function AddItemizedExpenseForm({
         mode: 'itemized',
         tax,
         tip,
-        items: items.map((item) => ({ ...item, participantIds: [...item.participantIds] })),
+        // Opening an assignment by itself must never create a recoverable draft.
+        items: items.map(({ name, amount, payerId, participantIds }) => ({
+          name,
+          amount,
+          payerId,
+          participantIds: [...participantIds],
+        })),
       },
       baseVersion,
     },
     restored,
   );
 
-  const { totalCents, caption } = receiptSharePreview(items, tax, tip, memberIds, ownerId, editing?.id);
+  const { totalCents, caption, evenCaption } = receiptSharePreview(
+    items,
+    tax,
+    tip,
+    memberIds,
+    ownerId,
+    editing?.id,
+  );
 
   function clearAfterCreate(): void {
     setDescription('');
     setTax('');
     setTip('');
     setNote('');
-    setItems([{ name: '', amount: '', participantIds: memberIds, payerId }]);
+    setItems([{ expanded: true, name: '', amount: '', participantIds: memberIds, payerId }]);
   }
 
   function updateItem(index: number, patch: Partial<ItemDraft>): void {
@@ -150,11 +152,26 @@ export function AddItemizedExpenseForm({
     );
   }
 
+  const lines = useRef<HTMLDivElement>(null);
+  const focusLine = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (focusLine.current === null) return;
+    lines.current?.querySelectorAll<HTMLInputElement>('.receipt-name')[focusLine.current]?.focus();
+    focusLine.current = null;
+  }, [items.length]);
+
   function addItem(): void {
-    setItems((prev) => [...prev, { name: '', amount: '', participantIds: memberIds, payerId }]);
+    focusLine.current = items.length;
+    setItems((prev) => [
+      ...prev.map((item) =>
+        item.name.trim() && item.amount && item.participantIds.size ? { ...item, expanded: false } : item,
+      ),
+      { expanded: true, name: '', amount: '', participantIds: memberIds, payerId },
+    ]);
   }
 
   function removeItem(index: number): void {
+    focusLine.current = Math.min(index, items.length - 2);
     setItems((prev) => (prev.length === 1 ? prev : prev.filter((_, i) => i !== index)));
   }
 
@@ -244,134 +261,75 @@ export function AddItemizedExpenseForm({
     }
   }
 
+  const total = totalCents === null ? '—' : fmt(totalCents);
+  const summary = items.some((item) => item.expanded) ? caption : (evenCaption ?? caption);
+
   return (
-    <form onSubmit={(e) => void onSubmit(e)} className="entry-form space-y-3.5">
-      <fieldset disabled={submitting} className="entry-fields min-w-0 space-y-3.5">
-        <DescriptionField value={description} onChange={setDescription} />
-        <PayerSelect members={members} value={payerId} onChange={setPayerId} />
-
-        <DateField value={date} onChange={setDate} />
-
-        {/* The computed total lets someone check their entries against the printed receipt. */}
-        <div className="entry-amount">
-          <span className="entry-amount-label">Receipt total</span>
-          <p className="tnum font-display text-4xl font-medium tracking-tight">
-            {totalCents === null ? '—' : fmt(totalCents)}
-          </p>
-          <p className="mt-1 text-sm text-muted" aria-live="polite">
-            {caption ?? (totalCents ? 'Items, tax and tip' : 'Add the line items below')}
-          </p>
+    <form onSubmit={(e) => void onSubmit(e)} className="entry-form receipt-form">
+      <fieldset disabled={submitting} className="entry-fields min-w-0">
+        <div className="receipt-pair">
+          <label>
+            Description
+            <DescriptionField value={description} onChange={setDescription} />
+          </label>
+          <label>
+            Paid by
+            <ReceiptPayer members={members} value={payerId} label="Paid by" onChange={setPayerId} />
+          </label>
         </div>
-
-        <CategoryPicker value={category} onChange={setCategory} />
-
-        <NoteField value={note} onChange={setNote} />
-
-        <div className="receipt-items space-y-3">
+        <div ref={lines} className="receipt-items">
           {items.map((item, index) => (
-            <div key={index} className="receipt-item">
-              <span className="receipt-item-label">Item {String(index + 1).padStart(2, '0')}</span>
-              <div className="receipt-item-fields flex gap-2">
-                <input
-                  value={item.name}
-                  onChange={(e) => updateItem(index, { name: e.target.value })}
-                  placeholder={`Item ${index + 1}`}
-                  className={inputClass}
-                  aria-label={`Item ${index + 1} name`}
-                />
-                <input
-                  value={item.amount}
-                  onChange={(e) =>
-                    updateAmountInput(e.target.value, (amount) => updateItem(index, { amount }))
-                  }
-                  onBlur={() => updateItem(index, { amount: normalizeAmountInput(item.amount) })}
-                  placeholder="0.00"
-                  inputMode="decimal"
-                  enterKeyHint="next"
-                  className="w-28 rounded-xl border border-line bg-field px-3 py-2.5 text-right outline-none focus:border-accent"
-                  aria-label={`Item ${index + 1} amount`}
-                />
-                {items.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeItem(index)}
-                    className="rounded-xl border border-line px-3 text-muted transition hover:bg-canvas"
-                    aria-label={`Remove item ${index + 1}`}
-                  >
-                    &times;
-                  </button>
-                )}
-              </div>
-              <div className="receipt-item-people mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                {members.map((m) => (
-                  <label key={m.userId} className="flex items-center gap-1.5 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={item.participantIds.has(m.userId)}
-                      onChange={() => toggleParticipant(index, m.userId)}
-                    />
-                    <span>{m.displayName}</span>
-                  </label>
-                ))}
-              </div>
-              <div className="receipt-item-payer mt-2 flex items-center gap-2 text-sm text-muted">
-                <span>paid by</span>
-                <SelectField
-                  value={memberIds.has(item.payerId) ? item.payerId : ''}
-                  onChange={(e) => updateItem(index, { payerId: e.target.value })}
-                  aria-label={`Item ${index + 1} paid by`}
-                  className="rounded-lg border border-line bg-field px-2 py-1 text-sm text-ink focus:border-accent"
-                >
-                  {!memberIds.has(item.payerId) && (
-                    <option value="" disabled>
-                      Choose who paid
-                    </option>
-                  )}
-                  {members.map((m) => (
-                    <option key={m.userId} value={m.userId}>
-                      {m.displayName}
-                    </option>
-                  ))}
-                </SelectField>
-              </div>
-            </div>
+            <ReceiptItem
+              key={index}
+              item={item}
+              number={index + 1}
+              members={members}
+              payerId={payerId}
+              update={(patch) => updateItem(index, patch)}
+              toggle={(id) => toggleParticipant(index, id)}
+              remove={items.length > 1 ? () => removeItem(index) : undefined}
+            />
           ))}
-          <button
-            type="button"
-            onClick={addItem}
-            className="w-full rounded-xl border border-dashed border-line-strong py-2.5 text-sm font-medium text-muted transition hover:bg-surface2 hover:text-ink"
-          >
-            + Add another item
+          <button type="button" className="receipt-add" onClick={addItem}>
+            <Icon name="plus" size={16} /> Add item
           </button>
         </div>
-
-        <div className="flex gap-2">
-          <input
-            value={tax}
-            onChange={(e) => updateAmountInput(e.target.value, setTax)}
-            onBlur={() => setTax(normalizeAmountInput(tax))}
-            placeholder="Tax (optional)"
-            inputMode="decimal"
-            enterKeyHint="next"
-            className={inputClass}
-            aria-label="Tax"
-          />
-          <input
-            value={tip}
-            onChange={(e) => updateAmountInput(e.target.value, setTip)}
-            onBlur={() => setTip(normalizeAmountInput(tip))}
-            placeholder="Tip (optional)"
-            inputMode="decimal"
-            enterKeyHint="next"
-            className={inputClass}
-            aria-label="Tip"
-          />
+        <div className="receipt-pair">
+          <label>
+            Tax
+            <ReceiptAmount label="Tax" value={tax} onChange={setTax} />
+          </label>
+          <label>
+            Tip
+            <ReceiptAmount label="Tip" value={tip} onChange={setTip} />
+          </label>
         </div>
+
+        <div className="receipt-result tnum" aria-live="polite">
+          <span>
+            Receipt total
+            <small>{summary ?? (totalCents ? 'Items, tax and tip' : 'Add a line item')}</small>
+          </span>
+          <strong>{total}</strong>
+        </div>
+        <details className="receipt-more">
+          <summary>
+            Category, date &amp; note <Icon name="chevron-down" size={16} />
+          </summary>
+          <div className="space-y-3">
+            <CategoryPicker value={category} onChange={setCategory} />
+            <DateField value={date} onChange={setDate} />
+            <NoteField value={note} onChange={setNote} />
+          </div>
+        </details>
       </fieldset>
       {!correctionConflict && (
         <>
           <FormError message={error} />
-          <SubmitButton submitting={submitting}>{editing ? 'Save changes' : 'Add receipt'}</SubmitButton>
+          <SubmitButton submitting={submitting}>
+            {editing ? 'Save changes' : 'Add receipt'}
+            {totalCents !== null && totalCents > 0 && <span aria-hidden> · {total}</span>}
+          </SubmitButton>
         </>
       )}
     </form>

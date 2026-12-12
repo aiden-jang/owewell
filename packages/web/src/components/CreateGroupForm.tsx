@@ -1,5 +1,6 @@
 import { useRef, type FormEvent } from 'react';
 import { GroupArtwork } from './GroupArtwork';
+import { Icon } from './Icon';
 
 type Props = {
   name: string;
@@ -14,59 +15,44 @@ type Props = {
 export function CreateGroupForm({ name, nameTouched, busy, error, onNameChange, onTouch, onSubmit }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const ideas = useRef<HTMLDetailsElement>(null);
+  const invalid = nameTouched && !name.trim();
   return (
-    <form onSubmit={onSubmit}>
-      <label htmlFor="new-group-name" className="field-label">
+    <form className="new-group-form" onSubmit={onSubmit}>
+      <label htmlFor="new-group-name" className="block text-[0.8125rem] text-muted">
         Group name
       </label>
-      <div className="flex gap-2">
-        <input
-          ref={input}
-          id="new-group-name"
-          required
-          readOnly={busy}
-          value={name}
-          onChange={(e) => onNameChange(e.target.value)}
-          onBlur={(event) => {
-            if (
-              event.relatedTarget instanceof Element &&
-              event.relatedTarget.closest('.group-ideas, .sheet-header')
-            )
-              return;
-            onTouch();
-          }}
-          aria-invalid={nameTouched && !name.trim()}
-          aria-describedby="group-name-hint"
-          placeholder="Weekend trip…"
-          className={`min-w-0 flex-1 rounded-xl border bg-field px-3.5 py-2.5 outline-none transition focus:ring-2 focus:ring-accent/20 ${
-            nameTouched && !name.trim() ? 'border-neg' : 'border-line focus:border-accent'
-          }`}
-        />
-        <button
-          type="submit"
-          disabled={busy || !name.trim()}
-          aria-busy={busy}
-          className="btn-gradient shrink-0 rounded-full px-5 py-2.5 font-semibold transition active:scale-[0.98] disabled:opacity-60"
-        >
-          {busy ? 'Adding…' : 'Create'}
-        </button>
-      </div>
-      <p
-        id="group-name-hint"
-        className={`mt-1.5 text-sm ${nameTouched && !name.trim() ? 'font-medium text-neg' : 'text-faint'}`}
-      >
-        {nameTouched && !name.trim()
-          ? 'Give the group a name to create it.'
-          : 'Name it after the trip, the flat, or the people.'}
-      </p>
-      {error && (
-        <p role="alert" className="mt-2 text-sm font-medium text-neg">
-          {error}
+      <input
+        ref={input}
+        id="new-group-name"
+        required
+        readOnly={busy}
+        value={name}
+        onChange={(e) => onNameChange(e.target.value)}
+        onBlur={(event) => {
+          // Choosing a suggestion and dismissing the sheet both move focus off the field.
+          if (
+            event.relatedTarget instanceof Element &&
+            event.relatedTarget.closest('.group-ideas, .sheet-header')
+          )
+            return;
+          onTouch();
+        }}
+        aria-invalid={invalid}
+        aria-describedby={invalid ? 'group-name-error' : 'group-name-hint'}
+        placeholder="Weekend trip…"
+        className="mt-2 w-full rounded-xl border bg-field px-3.5 py-3 text-base"
+      />
+      {invalid && (
+        <p id="group-name-error" className="mt-2 text-sm font-medium text-neg">
+          Give the group a name to create it.
         </p>
       )}
-      <details ref={ideas} className="group-ideas">
+      <details ref={ideas} className="group-ideas" open>
         <summary>
-          Group ideas <span className="text-faint">optional</span>
+          Start with a name
+          <span className="inline-flex items-center gap-1 text-xs font-normal text-muted">
+            Optional <Icon name="chevron-down" size={14} />
+          </span>
         </summary>
         <div className="group-ideas-grid" role="group" aria-label="Group name ideas">
           {['Dinner', 'Trip', 'Home'].map((idea) => (
@@ -86,6 +72,31 @@ export function CreateGroupForm({ name, nameTouched, busy, error, onNameChange, 
           ))}
         </div>
       </details>
+      <p id="group-name-hint" className="mt-5 flex items-start gap-2 text-xs leading-relaxed text-muted">
+        <Icon name="user-plus" size={17} className="shrink-0" /> You can add people once you’ve created the
+        group.
+      </p>
+      {error && (
+        <p role="alert" className="mt-2 text-sm font-medium text-neg">
+          {error}
+        </p>
+      )}
+      <div className="form-submit-bar mt-5">
+        <button
+          type="submit"
+          disabled={busy || !name.trim()}
+          aria-busy={busy}
+          className="btn-gradient inline-flex w-full items-center justify-center gap-2 px-4 py-3 font-semibold transition"
+        >
+          {busy ? (
+            'Creating…'
+          ) : (
+            <>
+              Create group <Icon name="arrow-right" size={16} />
+            </>
+          )}
+        </button>
+      </div>
     </form>
   );
 }

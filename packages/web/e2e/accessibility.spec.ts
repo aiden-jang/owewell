@@ -39,7 +39,7 @@ test('a complete group task works with keyboard controls and enlarged text', asy
   await expect(page.getByRole('textbox', { name: 'Group name' })).toBeFocused();
   const name = `Keyboard check ${Date.now()}`;
   await page.keyboard.type(name);
-  await activate(page, page.getByRole('button', { name: 'Create', exact: true }));
+  await activate(page, page.getByRole('button', { name: 'Create group', exact: true }));
   await expect(page.getByRole('heading', { name })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Switch group', exact: true })).toBeVisible();
   const options = page.getByRole('button', { name: 'Group options', exact: true });

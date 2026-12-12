@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { type Expense, type GroupMember } from '@owewell/core';
 import { ExpenseDetail } from './ExpenseDetail';
+import { ExpenseEditorSheets } from './ExpenseEditorSheets';
 
 /**
  * The sheet behind an expense row.
@@ -59,22 +60,27 @@ const props = {
 describe('what the sheet says', () => {
   it('leads with the total and the reader’s own share', () => {
     render(<ExpenseDetail {...props} expense={expense()} />);
-    expect(screen.getByText('$90.00')).toBeInTheDocument();
-    expect(screen.getByText(/Your share is/)).toBeInTheDocument();
-    expect(screen.getByText('$30.00', { selector: 'span.font-semibold' })).toBeInTheDocument();
+    const summary = screen.getByRole('region', { name: 'Expense summary' });
+    expect(summary).toHaveTextContent('Alice paid $90.00');
+    expect(summary).toHaveTextContent('Your share $30.00');
+    expect(summary).toHaveTextContent('Food & Drink');
+    expect(summary).not.toHaveTextContent('You’re owed');
   });
 
   it('tells the payer they are the payer instead of asking them for their share', () => {
     render(<ExpenseDetail {...props} viewerId="u1" expense={expense()} />);
-    expect(screen.getByText(/You paid, and your share is/)).toBeInTheDocument();
+    const summary = screen.getByRole('region', { name: 'Expense summary' });
+    expect(summary).toHaveTextContent('You paid $90.00');
+    expect(summary).toHaveTextContent('Your share $30.00');
+    expect(summary).toHaveTextContent('You’re owed $60.00');
   });
 
   it('shows every share, marked with who paid', () => {
     render(<ExpenseDetail {...props} expense={expense()} />);
-    expect(screen.getByText('Split equally · 3 people')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Split equally · 3 people' })).toBeInTheDocument();
     const shares = within(screen.getByRole('list', { name: 'Every share' }));
     expect(shares.getByText(/Alice/)).toHaveTextContent('Alice · paid');
-    expect(shares.getByText(/^You/)).toBeInTheDocument();
+    expect(shares.getByText('Bob (you)')).toBeInTheDocument();
   });
 
   /*
@@ -100,16 +106,9 @@ describe('what the sheet says', () => {
     );
     const shares = within(screen.getByRole('list', { name: 'Every share' }));
     expect(shares.getByText(/Alice/)).toHaveTextContent('2 shares');
-    expect(shares.getByText(/^You/)).toHaveTextContent('1 share');
+    expect(shares.getByText('Bob (you)')).toHaveTextContent('1 share');
   });
 
-  /*
-   * The payer is named twice or not at all, never in between.
-   *
-   * Each share already carries a "paid" tag, so a payer line above the list is the same sentence again.
-   * It comes back only for the case the list cannot express: somebody fronting a bill they take no
-   * share of, who would otherwise appear nowhere in a sheet about the money they put up.
-   */
   it('names a payer who took no share, and stays quiet when the list already said it', () => {
     const { rerender } = render(<ExpenseDetail {...props} expense={expense()} />);
     expect(screen.queryByText(/without taking a share/)).not.toBeInTheDocument();
@@ -161,6 +160,56 @@ describe('what the sheet says', () => {
     expect(screen.getByText('Tip')).toBeInTheDocument();
     expect(screen.getByText('$10.00')).toBeInTheDocument();
   });
+
+  it('credits each item payer their portion of the extras and uses the saved shares', () => {
+    const receipt = expense({
+      splitMethod: 'ITEMIZED',
+      amountCents: 12_000,
+      taxCents: 800,
+      tipCents: 1_200,
+      items: [
+        { name: 'Pasta', amountCents: 6_800, participantIds: ['u1', 'u2'] },
+        { name: 'Salad', amountCents: 3_200, participantIds: ['u1', 'u2'], payerId: 'u2' },
+      ],
+      splits: [
+        { userId: 'u1', owedCents: 6_000 },
+        { userId: 'u2', owedCents: 6_000 },
+      ],
+    });
+    const { rerender } = render(<ExpenseDetail {...props} expense={receipt} />);
+    const summary = screen.getByRole('region', { name: 'Expense summary' });
+    expect(summary).toHaveTextContent('2 people paid $120.00');
+    expect(summary).toHaveTextContent('You paid $38.40');
+    expect(summary).toHaveTextContent('Your share $60.00');
+    expect(summary).toHaveTextContent('You owe $21.60');
+    const lines = screen.getByRole('list', { name: 'Receipt lines' });
+    expect(lines).toHaveTextContent('Pasta · shared · paid by Alice');
+    expect(lines).toHaveTextContent('Salad · shared · paid by you');
+    rerender(<ExpenseDetail {...props} viewerId="u1" expense={receipt} />);
+    expect(summary).toHaveTextContent('You paid $81.60');
+    expect(summary).toHaveTextContent('You’re owed $21.60');
+    rerender(<ExpenseDetail {...props} viewerId="u3" expense={receipt} />);
+    expect(summary).not.toHaveTextContent(/You paid|Your share|You owe/);
+  });
+
+  it('keeps people with the same name distinct and shows the full percentage entered', () => {
+    render(
+      <ExpenseDetail
+        {...props}
+        members={[member('u1', 'Bob'), member('u2', 'Bob')]}
+        expense={expense({
+          splitMethod: 'PERCENT',
+          splits: [
+            { userId: 'u1', inputValue: 3333, owedCents: 3000 },
+            { userId: 'u2', inputValue: 6667, owedCents: 6000 },
+          ],
+        })}
+      />,
+    );
+    const shares = screen.getByRole('list', { name: 'Every share' });
+    expect(shares).toHaveTextContent('Bob (1) · paid · 33.33%');
+    expect(shares).toHaveTextContent('Bob (2) (you) · 66.67%');
+  });
 });
 
 /*
@@ -175,28 +224,59 @@ describe('the date on it', () => {
 
   it('prints the day that was picked, not the one local time lands on', () => {
     expect(stored('2026-08-24')).toBe('2026-08-24T00:00:00.000Z');
-    render(<ExpenseDetail {...props} expense={expense({ date: stored('2026-08-24') })} />);
-    expect(screen.getByText(/Mon, Aug 24, 2026/)).toBeInTheDocument();
+    render(
+      <ExpenseEditorSheets
+        group={{
+          id: 'g',
+          name: 'Weekend away',
+          members: MEMBERS,
+          createdById: 'u1',
+          createdAt: stored('2026-08-01'),
+          archived: false,
+        }}
+        detailExpense={expense({ date: stored('2026-08-24') })}
+        pendingEdit
+        viewerId={props.viewerId}
+        locked={false}
+        onDelete={vi.fn()}
+        onCloseDetail={vi.fn()}
+        onSaved={vi.fn()}
+        onQueued={vi.fn()}
+      />,
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Dinner' });
+    expect(dialog).toHaveFocus();
+    expect(dialog).toHaveTextContent('Weekend away · Aug 24, 2026');
+    expect(within(dialog).getByRole('status')).toHaveTextContent('Showing the saved expense');
+    expect(within(dialog).getByRole('region', { name: 'Expense summary' })).toHaveTextContent(
+      'Alice paid $90.00',
+    );
   });
 });
 
 describe('what you can do from here', () => {
   it('offers duplicate, edit and delete on an open ledger', async () => {
-    const onEdit = vi.fn();
-    render(<ExpenseDetail {...props} onEdit={onEdit} expense={expense()} />);
-    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    expect(onEdit).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Duplicate' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+    const user = userEvent.setup();
+    const actions = { onEdit: vi.fn(), onDuplicate: vi.fn(), onDelete: vi.fn() };
+    render(<ExpenseDetail {...props} {...actions} expense={expense()} />);
+    for (const name of ['Delete', 'Duplicate', 'Edit'] as const) {
+      await user.tab();
+      expect(screen.getByRole('button', { name })).toHaveFocus();
+      await user.keyboard('{Enter}');
+      expect(actions[`on${name}`]).toHaveBeenCalledOnce();
+    }
   });
 
   it('withholds edit and delete once a payment is recorded, and says why', () => {
-    render(<ExpenseDetail {...props} locked expense={expense()} />);
+    render(<ExpenseDetail {...props} viewerId="u1" locked expense={expense()} />);
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
     // Duplicating writes a new expense rather than touching this one, so the lock has nothing to say.
     expect(screen.getByRole('button', { name: 'Duplicate' })).toBeInTheDocument();
     expect(screen.getByText(/locked/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Expense summary' })).not.toHaveTextContent(
+      /You owe|You’re owed/,
+    );
   });
 
   it('offers nothing at all in an archived group', () => {

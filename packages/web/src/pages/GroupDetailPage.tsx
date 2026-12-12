@@ -282,26 +282,13 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
         )}
       </div>
 
-      {invite.link && (
-        <section id="group-invite" tabIndex={-1} aria-label="Group invite link">
-          <InviteLink
-            link={invite.link}
-            copied={invite.copied}
-            changing={invite.changing}
-            onCopy={() => void invite.copy()}
-            isOwner={isOwner}
-            onRotate={() => void newShareLink()}
-            onRevoke={() => void turnOffShareLink()}
-            headline="Invite people to this group"
-            hint="Anyone with the link can view the group. People you’ve added by name can find their name and sign in to join."
-          />
-        </section>
-      )}
-      {invite.sharingOff && !invite.link && (
-        <p className="text-sm text-muted" role="status">
-          {isOwner ? 'The invite link is off.' : 'The owner turned off the invite link.'}
-        </p>
-      )}
+      <InviteLink
+        groupName={group.name}
+        invite={invite}
+        isOwner={isOwner}
+        onRotate={() => void newShareLink()}
+        onRevoke={() => void turnOffShareLink()}
+      />
 
       <Sheet
         open={membersOpen}
@@ -310,6 +297,7 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
           setMembersDirty(false);
         }}
         title="Members"
+        subtitle={group.name}
         unsavedChanges={membersDirty}
       >
         <MembersPanel
@@ -318,6 +306,7 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
           balances={balances}
           currentUserId={user?.id}
           isOwner={isOwner}
+          sharingOff={invite.sharingOff}
           hasActivity={hasActivity}
           paymentsRecorded={settlements.length > 0}
           onRename={renameMember}
@@ -380,6 +369,7 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
       <ExpenseEditorSheets
         group={group}
         detailExpense={detailExpense}
+        pendingEdit={!!detailExpense && pendingEdits.has(detailExpense.id)}
         viewerId={user?.id}
         locked={settlements.length > 0}
         onCloseDetail={() => setDetailExpenseId(null)}

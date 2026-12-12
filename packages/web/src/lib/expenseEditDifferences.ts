@@ -57,7 +57,7 @@ function describeShare(value?: ReturnType<typeof share>) {
 }
 
 /** Compare the fields an edit replaces using the same rounding rules as the ledger. */
-export function expenseEditDifferences(entry: QueuedEdit, expense: Expense): Difference[] | null {
+export function expenseEditDifferences(entry: QueuedEdit, expense: Expense) {
   try {
     const payload = entry.payload;
     const receipt = 'items' in payload;
@@ -123,7 +123,8 @@ export function expenseEditDifferences(entry: QueuedEdit, expense: Expense): Dif
         describeItem,
       );
     }
-    return differences;
+    // The summary and the individual rows must describe the same write, even for older queued receipts.
+    return { differences, editedAmountCents: amountCents, editedDescription: payload.description.trim() };
   } catch {
     // Older or invalid queued payloads still need review. Do not infer that they were applied.
     return null;

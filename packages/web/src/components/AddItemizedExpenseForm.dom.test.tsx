@@ -142,12 +142,13 @@ describe('what a line has to have', () => {
     const user = await open();
     expect(screen.queryByLabelText('Remove item 1')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Add another item/ }));
-    expect(screen.getByLabelText('Item 2 name')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add item' }));
+    expect(screen.getByLabelText('Item 2 name')).toHaveFocus();
     expect(screen.getByLabelText('Remove item 1')).toBeInTheDocument();
 
     await user.click(screen.getByLabelText('Remove item 2'));
     expect(screen.queryByLabelText('Item 2 name')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Item 1 name')).toHaveFocus();
     expect(screen.queryByLabelText('Remove item 1')).not.toBeInTheDocument();
   });
 });
@@ -205,6 +206,77 @@ describe('tax and tip', () => {
     await user.type(screen.getByLabelText('Tax'), '1.75');
     await user.type(screen.getByLabelText('Tip'), '4');
     expect(screen.getByText('$25.75')).toBeInTheDocument();
+  });
+});
+
+describe('reviewing a receipt', () => {
+  it('keeps line amounts editable and opens the participant list from the keyboard without dirtying a draft', async () => {
+    const draftKey = 'review-receipt';
+    const user = await open({ template: receipt(), ownerId: 'a', draftKey });
+    const toggle = screen.getByRole('button', { name: 'Item 1 split and payer' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Alice & Bob · $10.00 each')).toBeVisible();
+    expect(screen.getByText('2 people · $15.00 each')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Add receipt' })).toHaveTextContent('Add receipt · $30.00');
+    const amount = screen.getByLabelText('Item 1 amount');
+    expect(amount).toBeVisible();
+    amount.focus();
+    await user.tab();
+    expect(toggle).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(sessionStorage.getItem(draftKey)).toBeNull();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Bob' }));
+    await user.selectOptions(screen.getByLabelText('Item 1 paid by'), 'b');
+    await user.click(toggle);
+    expect(screen.getByText('Alice · Paid by Bob')).toBeVisible();
+    expect(screen.queryByText('2 people · $15.00 each')).not.toBeInTheDocument();
+    expect(screen.getByText('Your share · about $30.00')).toBeVisible();
+    await submit(user);
+    await waitFor(() => expect(createItemized).toHaveBeenCalled());
+    expect(createItemized.mock.calls[0]![1]).toMatchObject({
+      items: [{ payerId: 'b', participantIds: ['a'], amountCents: 2000 }],
+    });
+    expect(sessionStorage.getItem(draftKey)).toBeNull();
+  });
+
+  it('summarizes completed lines when adding another and keeps edits on reopening', async () => {
+    const user = await open();
+    await fillLine(user, 1, 'Tea', '8');
+    await user.selectOptions(screen.getByLabelText('Item 1 paid by'), 'b');
+    await user.click(screen.getByRole('button', { name: 'Add item' }));
+    const first = screen.getByRole('button', { name: 'Item 1 split and payer' });
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Alice & Bob · $4.00 each · Paid by Bob')).toBeVisible();
+    expect(screen.getByLabelText('Item 2 name')).toHaveFocus();
+    await user.click(first);
+    expect(screen.getByLabelText('Item 1 paid by')).toHaveValue('b');
+  });
+
+  it('avoids promising an equal split for odd cents that could move when saved', async () => {
+    const item = { name: 'Soup', participantIds: ['a', 'b'], amountCents: 501 };
+    await open({
+      ownerId: 'a',
+      template: receipt({ items: [item, { ...item, participantIds: ['b', 'a'] }] }),
+    });
+    expect(screen.getByText('Your share · about $10.01')).toBeVisible();
+    expect(screen.queryByText(/each$/)).not.toBeInTheDocument();
+  });
+
+  it('preserves optional fields after collapsing their section', async () => {
+    const user = await open({ editing: receipt() });
+    const more = screen.getByText('Category, date & note');
+    await user.click(more);
+    await user.type(screen.getByLabelText('Note'), 'Dinner with friends');
+    await user.click(more);
+    await submit(user);
+    await waitFor(() => expect(updateItemized).toHaveBeenCalled());
+    expect(updateItemized.mock.calls[0]![2]).toMatchObject({
+      note: 'Dinner with friends',
+      category: 'food',
+      date: '2026-08-11',
+    });
   });
 });
 

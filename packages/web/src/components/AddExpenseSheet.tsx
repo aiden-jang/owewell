@@ -117,9 +117,7 @@ export function AddExpenseSheet({
         ))}
       </div>
       {mode === 'itemized' && (
-        <p className="mb-4 text-xs text-muted">
-          Each item goes to the people who had it. Add tax and tip below.
-        </p>
+        <p className="sr-only">Each item goes to the people who had it. Add tax and tip below.</p>
       )}
       {restored && (
         <p role="status" className="mb-3 text-sm text-muted">

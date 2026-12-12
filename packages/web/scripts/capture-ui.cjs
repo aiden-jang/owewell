@@ -294,7 +294,7 @@ const assert = require('node:assert/strict');
                 .getByRole('textbox', { name: 'Item 1 name', exact: true })
                 .fill('Coffee and an ambitious pastry');
               await dialog.getByRole('textbox', { name: 'Item 1 amount', exact: true }).fill('18.50');
-              await dialog.getByRole('button', { name: '+ Add another item', exact: true }).click();
+              await dialog.getByRole('button', { name: 'Add item', exact: true }).click();
               await dialog
                 .getByRole('textbox', { name: 'Item 2 name', exact: true })
                 .fill('The second coffee');

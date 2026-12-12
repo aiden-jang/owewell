@@ -14,9 +14,11 @@ test('illustrated group ideas fill only the name and return keyboard focus witho
   const name = page.getByRole('textbox', { name: 'Group name' });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.locator('.group-ideas > summary').click();
-    await expect(name).toHaveAttribute('aria-invalid', 'false');
     const choices = page.getByRole('group', { name: 'Group name ideas' });
+    if (width === 1440) await expect(choices).toBeVisible();
+    else await page.locator('.group-ideas > summary').click();
+    await expect(name).toHaveAttribute('aria-invalid', 'false');
+    await expect(choices).toBeVisible();
     await expect(choices.getByRole('button')).toHaveCount(3);
     await expect
       .poll(() =>

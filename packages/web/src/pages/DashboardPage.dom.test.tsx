@@ -114,11 +114,27 @@ describe('creating a group', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
+  test('an illustrated name suggestion just fills the field and returns focus', async () => {
+    const user = await open();
+    await user.click(screen.getByRole('button', { name: 'New group' }));
+    const ideas = screen.getByRole('group', { name: 'Group name ideas' });
+    expect(ideas).toBeVisible();
+    await user.click(within(ideas).getByRole('button', { name: 'Trip' }));
+    const field = screen.getByRole('textbox', { name: 'Group name' });
+    expect(field).toHaveValue('Trip');
+    expect(field).toHaveFocus();
+    expect(ideas).not.toBeVisible();
+    expect(create).not.toHaveBeenCalled();
+    await user.type(field, ' to Seoul');
+    await user.click(screen.getByRole('button', { name: 'Create group' }));
+    expect(create).toHaveBeenCalledWith('Trip to Seoul', expect.any(String), 'u1');
+  });
+
   test('Create is disabled until the name has something in it', async () => {
     const user = await open();
     await user.click(screen.getByRole('button', { name: /new/i }));
 
-    const submit = screen.getByRole('button', { name: /^create$/i });
+    const submit = screen.getByRole('button', { name: /^create group$/i });
     expect(submit).toBeDisabled();
 
     await user.type(screen.getByRole('textbox'), 'Ski trip');
@@ -148,7 +164,7 @@ describe('creating a group', () => {
     const user = await open();
     await user.click(screen.getByRole('button', { name: /new/i }));
     await user.type(screen.getByRole('textbox'), 'Ski trip');
-    await user.click(screen.getByRole('button', { name: /^create$/i }));
+    await user.click(screen.getByRole('button', { name: /^create group$/i }));
 
     await waitFor(() => expect(create).toHaveBeenCalledWith('Ski trip', expect.any(String), 'u1'));
     // Re-opening must not show the previous name still sitting there.
@@ -170,7 +186,7 @@ describe('creating a group', () => {
     await user.click(screen.getByRole('button', { name: /^new group$/i }));
     const name = screen.getByRole('textbox', { name: 'Group name' });
     await user.type(name, 'Weekend away');
-    await user.click(screen.getByRole('button', { name: /^create$/i }));
+    await user.click(screen.getByRole('button', { name: /^create group$/i }));
     expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
     expect(name).toHaveAttribute('readonly');
     await user.keyboard('{Escape}');

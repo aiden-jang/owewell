@@ -75,5 +75,15 @@ export function receiptSharePreview(
   });
   const own = shares.find((share) => share.userId === viewerId);
   const estimate = own && !seed ? ' · about' : '';
-  return { totalCents, caption: `Your share${estimate} ${formatMoney(own?.owedCents ?? 0)}` };
+  // New receipts have no seed yet. A preview that happens to balance after
+  // distributing uneven pennies doesn't promise the same amounts when saved.
+  const evenlyDivisible = lines.every((line) => line.amountCents! % line.participantIds.length === 0);
+  const evenCaption =
+    own &&
+    shares.length > 1 &&
+    (seed || evenlyDivisible) &&
+    shares.every((share) => share.owedCents === own.owedCents)
+      ? `${shares.length} people · ${formatMoney(own.owedCents)} each`
+      : null;
+  return { totalCents, caption: `Your share${estimate} ${formatMoney(own?.owedCents ?? 0)}`, evenCaption };
 }
