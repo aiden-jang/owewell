@@ -12,6 +12,7 @@ export function Sheet({
   open,
   onClose,
   title,
+  subtitle,
   children,
   autoFocusField = false,
   protectChanges = false,
@@ -23,6 +24,7 @@ export function Sheet({
   open: boolean;
   onClose: () => void;
   title: string;
+  subtitle?: string | undefined;
   children: ReactNode;
   /** Put the cursor in the first field on open. Only for sheets you opened in order to type. */
   autoFocusField?: boolean;
@@ -102,7 +104,7 @@ export function Sheet({
 
   return (
     <div
-      className="animate-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center"
+      className="sheet-backdrop animate-fade fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-center"
       onMouseDown={requestClose}
       role="presentation"
     >
@@ -121,7 +123,10 @@ export function Sheet({
         className="sheet-dialog animate-sheet surface flex min-w-0 max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-b-0 sm:mx-4 sm:max-w-[min(32rem,calc(100%-2rem))] sm:rounded-3xl sm:border-b"
       >
         <div className="sheet-header flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>
+          <div className="min-w-0 [overflow-wrap:anywhere]">
+            <h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>
+            {subtitle && <p className="mt-1 text-xs text-muted">{subtitle}</p>}
+          </div>
           <button
             type="button"
             onMouseDown={(event) => event.preventDefault()}

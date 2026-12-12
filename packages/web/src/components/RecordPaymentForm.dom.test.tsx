@@ -4,15 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Balance, GroupMember } from '../lib/groups';
 import { RecordPaymentForm } from './RecordPaymentForm';
 
-/**
- * The amount somebody actually paid.
- *
- * This form is entirely about one number, and that number was styled as one more select sharing a
- * row with the method dropdown — the exact arrangement AddExpenseForm's own comment describes
- * moving away from. It was also the only money input in the app that did not tidy itself on blur,
- * so "8.5" stayed "8.5" here and became "8.50" in all eight other places you can type money.
- */
-
 const member = (userId: string, displayName: string): GroupMember => ({
   userId,
   displayName,
@@ -45,6 +36,34 @@ function open() {
 }
 
 describe('the amount field', () => {
+  it('prefills a suggested transfer without recording it or locking the amount', async () => {
+    const onRecorded = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <RecordPaymentForm
+        groupId="g1"
+        members={MEMBERS}
+        defaultFromId="a"
+        balances={BALANCES}
+        suggestions={[
+          { fromUserId: 'b', toUserId: 'a', fromName: 'Bob', toName: 'Alice', amountCents: 4000 },
+        ]}
+        onRecorded={onRecorded}
+      />,
+    );
+    const preset = screen.getByRole('button', { name: /Bob pays Alice.*40\.00/ });
+    await user.click(preset);
+    expect(screen.getByLabelText('Who paid')).toHaveValue('b');
+    expect(screen.getByLabelText('Paid to')).toHaveValue('a');
+    expect(screen.getByLabelText('Amount')).toHaveValue('40.00');
+    expect(preset).toHaveAttribute('aria-pressed', 'true');
+    await user.clear(screen.getByLabelText('Amount'));
+    await user.type(screen.getByLabelText('Amount'), '25');
+    expect(preset).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText(/Bob paid Alice/)).toHaveTextContent('Bob paid Alice $25.00 via Cash.');
+    expect(onRecorded).not.toHaveBeenCalled();
+  });
+
   it('summarizes the people, amount and selected method before recording', async () => {
     const user = open();
     await user.type(screen.getByLabelText('Amount'), '20');

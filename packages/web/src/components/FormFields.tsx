@@ -1,3 +1,5 @@
+import { currencySymbol } from '@owewell/shared';
+import { normalizeAmountInput, updateAmountInput } from '../lib/format';
 import { SelectField } from './SelectField';
 import { loginUrl } from '@aidenjang/auth-client';
 import { AUTH_ORIGIN } from '../lib/api';
@@ -8,19 +10,59 @@ import type { GroupMember } from '../lib/groups';
 export const inputClass =
   'w-full rounded-xl border border-line bg-field px-3 py-2.5 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20';
 
+export function EntryAmount({
+  label,
+  value,
+  onChange,
+  caption,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  caption?: string;
+}): ReactNode {
+  return (
+    <label className="entry-amount">
+      <span className="entry-amount-label">{label}</span>
+      <span className="entry-amount-value">
+        <span aria-hidden>{currencySymbol()}</span>
+        <input
+          value={value}
+          onChange={(event) => updateAmountInput(event.target.value, onChange)}
+          onBlur={() => onChange(normalizeAmountInput(value))}
+          placeholder="0.00"
+          inputMode="decimal"
+          enterKeyHint="next"
+          aria-label="Amount"
+          required
+          className="tnum"
+          style={{ fontSize: `clamp(1.125rem, ${120 / Math.max(4, value.length)}cqi, var(--amount-size))` }}
+        />
+      </span>
+      {caption && (
+        <span aria-live="polite" className="entry-caption">
+          {caption}
+        </span>
+      )}
+    </label>
+  );
+}
+
 export function DescriptionField({
   value,
   onChange,
+  placeholder = 'What was it for?',
 }: {
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
 }): ReactNode {
   return (
     <input
       value={value}
       onChange={(e) => onChange(e.target.value)}
       enterKeyHint="next"
-      placeholder="What was it for?"
+      placeholder={placeholder}
       aria-label="What the expense was for"
       required
       className={inputClass}
@@ -133,6 +175,7 @@ export function SubmitButton({
 }): ReactNode {
   return (
     <div className="form-submit-bar">
+      <p>Saved expenses update the group’s balances.</p>
       <span role="status" className="sr-only">
         {submitting ? 'Saving…' : ''}
       </span>

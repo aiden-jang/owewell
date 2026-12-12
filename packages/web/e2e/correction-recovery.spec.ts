@@ -31,7 +31,7 @@ for (const format of ['total', 'receipt'] as const) {
     const original = 'Pizza for the whole neighborhood';
     const corrected = 'Pizza and dip for the whole neighborhood';
     await page.getByRole('button', { name: 'Add expense', exact: true }).first().click();
-    const add = page.getByRole('dialog', { name: 'Add to the tab', exact: true });
+    const add = page.getByRole('dialog', { name: 'Add expense', exact: true });
     if (isReceipt) {
       await add.getByRole('button', { name: 'Itemize a receipt' }).click();
       await add.getByLabel('Item 1 name', { exact: true }).fill('Pizza');

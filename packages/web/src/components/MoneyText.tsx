@@ -1,44 +1,50 @@
-import { formatMoney as fmt } from '@owewell/shared';
+import { formatMoney } from '@owewell/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-const REDUCED =
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-/**
- * Money that counts up to its value when it first appears or changes. Purely
- * presentational polish; the final rendered figure is always the exact `cents`.
- */
-export function MoneyText({
-  cents,
-  className = '',
-  duration = 650,
-}: {
+type Props = {
   cents: number;
   className?: string;
   duration?: number;
-}): ReactNode {
+  compactFraction?: boolean;
+};
+
+export function MoneyText({ cents, className = '', duration = 650, compactFraction }: Props): ReactNode {
   const [shown, setShown] = useState(cents);
   const fromRef = useRef(cents);
-  const frameRef = useRef<number>(0);
+  const animate = duration > 0 && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => {
-    if (REDUCED || fromRef.current === cents) {
-      setShown(cents);
+    const from = fromRef.current;
+    if (!animate || from === cents) {
       fromRef.current = cents;
+      setShown(cents);
       return;
     }
-    const from = fromRef.current;
     const start = performance.now();
+    let frame: number;
     const tick = (now: number): void => {
-      const t = Math.min(1, (now - start) / duration);
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
       const eased = 1 - Math.pow(1 - t, 3);
-      setShown(Math.round(from + (cents - from) * eased));
-      if (t < 1) frameRef.current = requestAnimationFrame(tick);
-      else fromRef.current = cents;
+      fromRef.current = Math.round(from + (cents - from) * eased);
+      setShown(fromRef.current);
+      if (t < 1) frame = requestAnimationFrame(tick);
     };
-    frameRef.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frameRef.current);
-  }, [cents, duration]);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [animate, cents, duration]);
 
-  return <span className={`tnum ${className}`}>{fmt(shown)}</span>;
+  const amount = formatMoney(animate ? shown : cents);
+  const point = compactFraction ? amount.lastIndexOf('.') : -1;
+  return (
+    <span className={`tnum ${className}`}>
+      {point < 0 ? (
+        amount
+      ) : (
+        <>
+          {amount.slice(0, point)}
+          <span className="money-fraction">{amount.slice(point)}</span>
+        </>
+      )}
+    </span>
+  );
 }

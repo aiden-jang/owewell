@@ -1,0 +1,508 @@
+/* The group page leaves fixed dialogs outside transformed ancestors. */
+.group-workspace {
+  gap: clamp(17px, 2vw, 24px);
+  padding-block: clamp(18px, 2.5vw, 36px) calc(4rem + env(safe-area-inset-bottom));
+}
+.group-workspace > * {
+  min-width: 0;
+}
+.group-crumb,
+.group-crumb > a,
+.group-crumb .select-field select {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+.group-crumb .select-field {
+  width: 8.25rem;
+  max-width: 55%;
+}
+.group-crumb .select-field select {
+  min-height: 44px;
+  text-align: right;
+}
+.group-crumb select option {
+  background: var(--color-card);
+  color: var(--color-ink);
+}
+.group-crumb + .group-heading {
+  margin-top: -8px;
+}
+.group-heading .group-title {
+  line-height: 1.08;
+  font-size: clamp(2.375rem, 4.2vw, 3.625rem);
+}
+.group-heading-actions > button {
+  padding-inline: 1rem;
+  font-size: 0.8125rem;
+}
+.group-overview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem 2rem;
+  padding: clamp(18px, 2vw, 25px) clamp(18px, 2.5vw, 30px);
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+}
+.balance-hero {
+  display: flex;
+  flex: 1 1 26rem;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem clamp(12px, 2.5vw, 36px);
+}
+.group-position {
+  flex: 0 1 auto;
+  min-width: min(12.5rem, 100%);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.group-position .balance-status {
+  font: 400 2.5rem/1.1 var(--font-serif);
+  margin-top: 5px;
+}
+.group-amount {
+  margin-top: 6px;
+  font-size: 3.625rem;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.07em;
+}
+.group-amount.balance-amount-long {
+  font-size: clamp(1.5rem, 4vw, 2.5rem);
+  letter-spacing: -0.045em;
+}
+.balance-members {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.balance-members > span:last-child {
+  max-width: 13rem;
+}
+.group-share {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+}
+.group-share:hover {
+  background: var(--color-accent-soft);
+}
+.balance-hero .balance-receipt {
+  position: static;
+  width: 35px;
+  height: 42px;
+  margin-left: auto;
+  color: var(--color-accent);
+  transform: none;
+}
+.group-primary-actions {
+  max-width: 100%;
+}
+.group-workspace .group-views :is(a, button) {
+  gap: 0.5rem;
+  min-height: 50px;
+  padding-inline: 2px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.group-views button > span {
+  font-size: 0.75rem;
+}
+.activity-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 25%);
+  gap: clamp(24px, 4vw, 55px);
+}
+.activity-tools {
+  position: relative;
+  min-height: 44px;
+}
+.activity-tools > h2 {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: calc(100% - 8rem);
+}
+.activity-tools summary {
+  position: absolute;
+  inset: 0 0 auto auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  cursor: pointer;
+  color: var(--color-muted);
+  min-height: 44px;
+  font-size: 0.8125rem;
+  list-style: none;
+}
+.activity-tools summary::-webkit-details-marker {
+  display: none;
+}
+.activity-tools [open] summary svg {
+  transform: rotate(180deg);
+}
+.activity-tools :is(label, select, button) {
+  min-height: 44px;
+}
+.activity-tools label {
+  min-width: min(100%, 190px);
+}
+.activity-tools label,
+.activity-tools select {
+  border-radius: 12px;
+}
+.activity-tools label:has(button) {
+  padding-block: 0;
+}
+.activity-tools label > button {
+  min-width: 44px;
+  display: grid;
+  place-items: center;
+}
+.activity-ledger {
+  overflow-wrap: anywhere;
+}
+.activity-ledger:has(.activity-date) {
+  border-top: 0;
+}
+.activity-date {
+  display: block;
+  padding-block: 8px 12px;
+  border-bottom: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+.activity-ledger .expense-row,
+.recorded-payment {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 0;
+  min-height: 90px;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 0.875rem;
+}
+.activity-ledger li:last-child > :is(.expense-row, .recorded-payment) {
+  border-bottom: 0;
+}
+.expense-row .category-glyph {
+  width: 41px;
+  height: 43px;
+  border-radius: 12px;
+  font-size: 18px;
+  background: var(--color-accent-soft);
+}
+.activity-description,
+.activity-money {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-weight: 500;
+}
+.activity-description {
+  flex: 1;
+}
+.activity-money {
+  max-width: 45%;
+  text-align: right;
+  letter-spacing: -0.02em;
+}
+.activity-description > span + span,
+.activity-money > span + span {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.recorded-payment {
+  flex-wrap: wrap;
+}
+.recorded-payment > div:first-child {
+  flex: 1 1 9rem;
+}
+.recorded-payment > div:last-child {
+  margin-left: auto;
+  max-width: 100%;
+}
+.group-spending {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  align-self: start;
+  padding-block: 12px;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.group-spending > h2 {
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.group-spending > :is(section, details, p + p:not(.spending-total + p)) {
+  margin-top: 20px;
+}
+.spending-total {
+  font-size: 2rem;
+  letter-spacing: -0.05em;
+  color: var(--color-ink);
+  margin: 18px 0 2px;
+}
+.spending-average {
+  border-top: 1px solid var(--color-line);
+  padding-top: 14px;
+}
+.group-spending > section > div:first-child {
+  flex-wrap: wrap;
+}
+.group-spending > details {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.group-spending > details > * {
+  padding-inline: 0;
+}
+.settlement-plan {
+  max-width: 790px;
+}
+.transfer-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 22px;
+}
+.transfer-row {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  padding: clamp(17px, 2.5vw, 26px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.transfer-row[data-in-flight] {
+  border-color: var(--color-accent);
+}
+.transfer-path,
+.transfer-controls,
+.transfer-links,
+.transfer-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9375rem;
+}
+.transfer-path > div {
+  flex: 1 1 7rem;
+}
+.transfer-amount {
+  margin-left: auto;
+  text-align: right;
+  line-height: 1.15;
+  font-size: 2rem;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+.transfer-amount > span {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+.transfer-summary,
+.transfer-controls {
+  margin-top: 22px;
+  padding-top: 21px;
+  border-top: 1px solid var(--color-line);
+  gap: 18px;
+  align-items: flex-end;
+}
+.transfer-method {
+  display: grid;
+  flex: 1 1 8rem;
+  min-width: min(100%, 8rem);
+  max-width: 16.25rem;
+  gap: 7px;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+.transfer-controls > button.group-primary {
+  flex: 0 1 auto;
+  margin-left: auto;
+  min-width: min(100%, 170px);
+  min-height: 46px;
+  font-size: 0.8125rem;
+}
+.transfer-links {
+  margin-top: 14px;
+  gap: 6px 12px;
+}
+.transfer-links > :is(a, button),
+.transfer-alternate {
+  min-height: 44px;
+  max-width: 100%;
+  font-size: 0.8125rem;
+  color: var(--color-accent);
+}
+.transfer-links > button:hover,
+.transfer-alternate:hover {
+  text-decoration: underline;
+}
+.transfer-alternate {
+  margin-left: auto;
+}
+.settled-recap {
+  max-width: 560px;
+  margin: 10px auto 0;
+  padding: clamp(20px, 3vw, 33px);
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  text-align: center;
+}
+.settled-recap > span:first-child {
+  width: 48px;
+  height: 48px;
+  margin: auto auto 18px;
+  background: var(--color-accent-soft);
+  border: 0;
+  color: var(--color-accent);
+}
+.settled-recap dl {
+  margin: 24px 0 21px;
+  text-align: left;
+}
+.settled-recap .recap-line {
+  padding-block: 13px;
+  font-size: 0.8125rem;
+}
+.settled-recap .recap-line dd {
+  font-weight: 500;
+}
+@media (max-width: 48rem) {
+  .group-heading-actions > button {
+    padding-inline: 10px;
+  }
+  .group-heading-actions > div > button {
+    border: 0;
+  }
+  .group-overview {
+    gap: 17px;
+    border-radius: 16px;
+  }
+  .balance-hero {
+    gap: 10px;
+  }
+  .balance-hero .balance-receipt {
+    display: none;
+  }
+  .group-position {
+    min-width: 0;
+    flex: 1 1 min(100%, 8rem);
+  }
+  .group-position:has(.balance-amount-long) {
+    flex-basis: 100%;
+  }
+  .group-position .balance-status {
+    font-size: 2.1875rem;
+  }
+  .group-amount {
+    font-size: clamp(2.375rem, 12vw, 3.1875rem);
+  }
+  .balance-members {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .balance-members > span:last-child {
+    max-width: 8rem;
+    text-align: right;
+  }
+  .group-primary-actions,
+  .group-primary-actions > .group-primary {
+    flex: 1 0 100%;
+  }
+  .group-workspace .group-views {
+    gap: clamp(14px, 6vw, 28px);
+  }
+  .group-workspace .group-views :is(a, button) {
+    font-size: 0.8125rem;
+  }
+  .activity-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 21px;
+  }
+  .activity-ledger .expense-row,
+  .recorded-payment {
+    min-height: 83px;
+    gap: 10px;
+  }
+  .expense-row .category-glyph {
+    width: 34px;
+    height: 37px;
+    font-size: 16px;
+    border-radius: 10px;
+  }
+  .activity-description,
+  .activity-money {
+    font-size: 0.8125rem;
+  }
+  .activity-description > span + span,
+  .activity-money > span + span {
+    font-size: 0.6875rem;
+  }
+  .group-spending {
+    background: var(--color-accent-soft);
+    padding: 15px 17px;
+    border-radius: 13px;
+  }
+  .spending-total {
+    font-size: 1.625rem;
+    margin-top: 12px;
+  }
+  .transfer-row {
+    border-radius: 14px;
+  }
+  .transfer-path {
+    gap: 9px;
+    font-size: 0.8125rem;
+  }
+  .transfer-path > span {
+    width: 30px;
+    height: 30px;
+  }
+  .transfer-amount {
+    font-size: 1.625rem;
+  }
+  .transfer-controls {
+    gap: 11px;
+    margin-top: 17px;
+    padding-top: 17px;
+  }
+  .transfer-controls > button.group-primary {
+    min-width: 0;
+    padding-inline: 12px;
+    flex: 1 1 auto;
+  }
+  .transfer-links {
+    margin-top: 10px;
+  }
+  .transfer-links > :is(a, button) {
+    font-size: 0.75rem;
+  }
+  .settlement-plan h2 {
+    font-size: 1rem;
+  }
+  .settled-recap {
+    margin-top: 8px;
+  }
+}

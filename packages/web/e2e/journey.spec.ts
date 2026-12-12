@@ -12,7 +12,7 @@ import { expectNoHorizontalOverflow, expect, signIn, test, type Page } from './f
 
 async function newGroup(page: Page, name: string): Promise<void> {
   if (new URL(page.url()).pathname !== '/') await page.goto('/');
-  await page.getByRole('button', { name: /^(New|Create your first group)$/ }).click();
+  await page.getByRole('button', { name: /^(New group|Create your first group)$/ }).click();
   const sheet = page.getByRole('dialog', { name: 'New group' });
   await sheet.getByRole('textbox', { name: 'Group name' }).fill(name);
   await sheet.getByRole('button', { name: 'Create', exact: true }).click();
@@ -24,7 +24,7 @@ test.describe('from an empty account to a balance', () => {
   test('a group, an expense, and the recorded payment that settles it', async ({ page }) => {
     await signIn(page);
     await page.goto('/');
-    await expect(page.getByText('No groups yet. The calm before the tab.')).toBeVisible();
+    await expect(page.getByText('The calm before the tab.')).toBeVisible();
     if (process.env.UI_QA_CAPTURE) {
       await page.route('**/api/groups', (route) => route.fulfill({ json: { groups: [] } }));
       await page.goto('/');
@@ -67,9 +67,9 @@ test.describe('from an empty account to a balance', () => {
 
     // --- the split it produces ------------------------------------------------------------
     // Forty dollars, paid by Robin, split two ways: Sam owes twenty and the group says so.
-    await expect(
-      page.getByRole('button', { name: 'Dinner, $40.00. See details.', exact: true }),
-    ).toBeVisible();
+    const dinner = page.getByRole('button', { name: 'Dinner, $40.00. See details.', exact: true });
+    await expect(dinner).toBeVisible();
+    await expect(dinner.getByText('Your share $20.00', { exact: true })).toBeVisible();
     await expect(page).toHaveTitle(`${groupName} · owewell`);
     await page.evaluate(() => {
       window.print = () => {
@@ -116,10 +116,14 @@ test.describe('from an empty account to a balance', () => {
         await page.pdf({ path: '../../test-results/visual-review/print-recap.pdf', format: 'A4' });
     }
     await page.emulateMedia({ media: 'screen' });
-    const owed = page.getByText(/You're owed/).locator('..');
-    await expect(owed).toContainText('$20.00');
+    const balance = page.locator('.balance-hero');
+    await expect(balance.getByText("You're owed", { exact: true })).toBeVisible();
+    await expect(balance.locator('.group-amount')).toHaveText('$20.00');
     await openBalances(page);
-    await expect(page.getByText('1 transfer left')).toBeVisible();
+    const plan = page.locator('.settlement-plan');
+    await expect(plan.getByRole('heading', { name: 'Suggested payments', exact: true })).toBeVisible();
+    await expect(plan.getByText('1 transfer left', { exact: true })).toBeVisible();
+    await expect(plan.locator('.transfer-amount')).toHaveText('$20.00 remaining');
     await page.goto('/');
     await expect(page.getByText('Owed to you', { exact: true }).first()).toBeVisible();
     if (process.env.UI_QA_CAPTURE) {
@@ -145,7 +149,10 @@ test.describe('from an empty account to a balance', () => {
     await expect(receipt).toContainText('$20.00');
     await expect(receipt).toContainText('Sam paid Robin via Cash');
     await expect(receipt).toContainText('Everyone is settled');
-    await expect(page.getByText('All settled', { exact: true })).toBeVisible();
+    await expect(balance.getByText('All settled', { exact: true })).toBeVisible();
+    const recap = page.locator('.settled-recap');
+    await expect(recap.getByRole('heading', { name: 'The settled tab', exact: true })).toBeVisible();
+    await expect(recap.getByText('Dinner · $40.00', { exact: true })).toBeVisible();
     if (process.env.CAPTURE_DETAILS) {
       const folder = new URL('../../../test-results/visual-review/refinements-oct15/', import.meta.url)
         .pathname;
@@ -246,7 +253,7 @@ test('group settings remain usable with long names and dark mode', async ({ page
   const description = 'A rather large shared booking with a long description';
   const note = 'ReceiptReference' + 'x'.repeat(180);
   await page.getByLabel('What the expense was for').fill(description);
-  await page.getByText('Date & note', { exact: true }).click();
+  await page.getByText('Category, date & note', { exact: true }).click();
   await page.getByLabel('Note', { exact: true }).fill(note);
   await page.locator('form').getByRole('button', { name: 'Add expense', exact: true }).click();
   await expect(page.getByLabel('Amount', { exact: true })).toBeHidden();
@@ -423,7 +430,9 @@ test('unfinished work survives sign-in failures and offline payments', async ({ 
     .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('owewell:outbox') ?? '[]').length))
     .toBe(0);
   await openBalances(page);
-  await expect(page.getByText('$15.00 remaining', { exact: true })).toBeVisible();
+  const remaining = page.locator('.settlement-plan .transfer-amount');
+  await expect(remaining).toBeVisible();
+  await expect(remaining).toHaveText('$15.00 remaining');
 });
 
 test('an uneven equal split explains the preview and names its saved rounding share', async ({ page }) => {
@@ -437,7 +446,15 @@ test('an uneven equal split explains the preview and names its saved rounding sh
   }
   await page.getByRole('button', { name: 'Close', exact: true }).first().click();
   await page.getByRole('button', { name: 'Add expense', exact: true }).first().click();
-  await expect(page.getByRole('group', { name: 'Category' })).toBeVisible();
+  const extras = page.getByText('Category, date & note', { exact: true });
+  await extras.click();
+  const categories = page.getByRole('group', { name: 'Category', exact: true });
+  await expect(categories).toBeVisible();
+  const food = categories.getByRole('button', { name: 'Food & Drink', exact: true });
+  await food.click();
+  await expect(food).toHaveAttribute('aria-pressed', 'true');
+  await extras.click();
+  await expect(categories).toBeHidden();
   const amount = page.getByLabel('Amount', { exact: true });
   await amount.pressSequentially('abc');
   await expect(amount).toHaveValue('');
@@ -446,7 +463,7 @@ test('an uneven equal split explains the preview and names its saved rounding sh
   await page.getByLabel('What the expense was for').fill('One dollar, three people');
   await expect(page.getByText(/The total needs a rounding cent/)).toBeVisible();
   await page.locator('form').getByRole('button', { name: 'Add expense', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'Add to the tab' })).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Add expense', exact: true })).toBeHidden();
   await page
     .getByRole('button', { name: 'One dollar, three people, $1.00. See details.', exact: true })
     .click();

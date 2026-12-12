@@ -1,10 +1,18 @@
+import { Avatar } from './Avatar';
 import { SelectField } from './SelectField';
 import { expenseSplitHint } from '../lib/expenseSplitHint';
 import { expenseShareCaption } from '../lib/expenseSharePreview';
 import { useEffect, type FormEvent, type ReactNode } from 'react';
 import { ExpenseExtras } from './ExpenseExtras';
 import { writeSplitPreference } from '../lib/splitPreference';
-import { DescriptionField, FormError, PayerSelect, SubmitButton, inputClass } from './FormFields';
+import {
+  EntryAmount,
+  DescriptionField,
+  FormError,
+  PayerSelect,
+  SubmitButton,
+  inputClass,
+} from './FormFields';
 import {
   formatMoney as fmt,
   computeEditedSplit,
@@ -14,7 +22,7 @@ import {
   type SplitMethod,
 } from '@owewell/shared';
 import { expensesApi, type Expense } from '../lib/expenses';
-import { normalizeAmountInput, updateAmountInput } from '../lib/format';
+import { updateAmountInput } from '../lib/format';
 import type { GroupMember } from '../lib/groups';
 import { SPLIT_METHODS, splitMethodHint, splitMethodUnit } from '../lib/splitMethods';
 import { useTotalExpenseDraft } from '../lib/useTotalExpenseDraft';
@@ -253,82 +261,70 @@ export function AddExpenseForm({
   return (
     <form onSubmit={(e) => void onSubmit(e)} className="entry-form space-y-3.5">
       <fieldset disabled={submitting} className="entry-fields min-w-0 space-y-3.5">
-        {/* Keep the amount prominent while preserving digit-based sizing on narrow screens. */}
-        <div className="entry-amount expense-total">
-          <span className="entry-amount-label">Expense total</span>
-          <div className="flex items-baseline justify-center gap-1">
-            <span aria-hidden className="font-display text-2xl font-semibold text-faint">
-              {symbol}
-            </span>
-            <input
-              value={amount}
-              onChange={(e) => updateAmountInput(e.target.value, setAmount)}
-              onBlur={() => setAmount(normalizeAmountInput(amount))}
-              placeholder="0.00"
-              inputMode="decimal"
-              enterKeyHint="next"
-              aria-label="Amount"
-              required
-              /* Sized to its own digits so the $ stays next to the number instead of drifting off the
-               left edge of a fixed box. Tabular figures make 1ch exact for every digit. */
-              style={{
-                width: `${Math.max(4, amount.length) + 0.3}ch`,
-                maxWidth: '100%',
-                minWidth: 0,
-                fontSize: `clamp(1.25rem, ${90 / Math.max(4, amount.length)}vw, 3rem)`,
-              }}
-              className="tnum bg-transparent text-center font-display text-5xl font-medium tracking-tight outline-none placeholder:text-faint"
-            />
-          </div>
-          <p className={`mt-2 text-sm ${shares ? 'text-muted' : 'text-faint'}`} aria-live="polite">
-            {caption}
-          </p>
-        </div>
-
-        <DescriptionField value={description} onChange={setDescription} />
-        <label className="block text-xs text-muted">
-          Who paid?
-          <PayerSelect members={members} value={payerId} onChange={setPayerId} />
+        <EntryAmount
+          label="Amount"
+          value={amount}
+          onChange={setAmount}
+          caption={
+            !amount && chosen.length && ownerId ? 'Your share appears as you enter an amount.' : caption
+          }
+        />
+        <label className="entry-field">
+          What was it for?
+          <DescriptionField
+            value={description}
+            onChange={setDescription}
+            placeholder="Dinner, groceries, the usual…"
+          />
         </label>
-
-        <p className="text-sm font-medium text-ink [overflow-wrap:anywhere]">
-          {chosen.length ? (
-            <>
-              Split with{' '}
-              {chosen
-                .slice(0, 2)
-                .map((member) => member.displayName)
-                .join(', ')}
-              {chosen.length > 2 && ` and ${chosen.length - 2} more`}
-            </>
-          ) : (
-            'Select who shares this expense'
-          )}
-        </p>
-        <SelectField
-          value={method}
-          onChange={(e) => setMethod(e.target.value as SplitMethod)}
-          className={inputClass}
-          aria-label="Split method"
-        >
-          {SPLIT_METHODS.map((m) => (
-            <option key={m.value} value={m.value}>
-              Split {m.label.toLowerCase()}
-            </option>
-          ))}
-        </SelectField>
+        <div className="entry-pair">
+          <label className="entry-field">
+            Paid by
+            <PayerSelect members={members} value={payerId} onChange={setPayerId} />
+          </label>
+          <label className="entry-field">
+            Split
+            <SelectField
+              value={method}
+              onChange={(e) => setMethod(e.target.value as SplitMethod)}
+              className={inputClass}
+              aria-label="Split method"
+            >
+              {SPLIT_METHODS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </SelectField>
+          </label>
+        </div>
 
         {method !== 'EQUAL' && <p className="-mt-1 text-xs text-muted">{splitMethodHint(method)}</p>}
 
-        <div className="entry-participants space-y-2">
+        <fieldset className="entry-participants">
+          <legend>
+            <span>Split between</span>
+            <span className="text-xs text-muted">
+              {chosen.length} {chosen.length === 1 ? 'person' : 'people'}
+            </span>
+          </legend>
           {members.map((m) => (
-            <div key={m.userId} className="flex items-center gap-3">
-              <label className="flex min-w-0 flex-1 items-center gap-2">
+            <div key={m.userId} className="entry-person">
+              <label>
+                <Avatar name={m.displayName} size="sm" />
+                <span>
+                  {m.displayName}
+                  {ownerId === m.userId && (
+                    <span aria-hidden className="text-muted">
+                      {' '}
+                      (you)
+                    </span>
+                  )}
+                </span>
                 <input type="checkbox" checked={selected.has(m.userId)} onChange={() => toggle(m.userId)} />
-                <span className="min-w-0 break-words">{m.displayName}</span>
               </label>
               {method !== 'EQUAL' && selected.has(m.userId) && (
-                <div className="flex items-center gap-1">
+                <div className="entry-allocation">
                   <input
                     value={values[m.userId] ?? ''}
                     onChange={(e) => {
@@ -349,18 +345,18 @@ export function AddExpenseForm({
                     }
                     className="w-24 rounded-lg border border-line bg-field px-2 py-1.5 text-right outline-none focus:border-accent"
                   />
-                  <span className="w-14 shrink-0 text-sm text-muted">
+                  <span className="text-sm text-muted">
                     {method === 'EXACT' ? symbol : splitMethodUnit(method)}
                   </span>
                   {/* Shares and percentages are abstractions; this is the dollars they come to. */}
-                  <span className="tnum w-20 text-right text-sm text-muted">
+                  <span className="tnum text-right text-sm text-muted">
                     {shareOf.has(m.userId) ? fmt(shareOf.get(m.userId)!) : ''}
                   </span>
                 </div>
               )}
             </div>
           ))}
-        </div>
+        </fieldset>
 
         {splitHint && (
           <p className={`text-right text-sm tabular-nums ${splitHint.tone}`} aria-live="polite">

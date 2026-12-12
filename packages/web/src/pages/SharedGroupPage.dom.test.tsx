@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { SharedGroupSummary } from '@owewell/core';
 import { ApiError } from '../lib/api';
+import { SharedGroupPage } from './SharedGroupPage';
 
 /**
  * The page a non-user lands on, driven. Its rules fail quietly and look like something else: a dead
@@ -58,7 +59,6 @@ vi.mock('react-router-dom', async () => ({
 
 async function open(entry = '/s/tok') {
   const user = userEvent.setup();
-  const { SharedGroupPage } = await import('./SharedGroupPage');
   render(
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
@@ -70,7 +70,7 @@ async function open(entry = '/s/tok') {
 }
 
 // Scoped to the roster: a name appears in the who-owes-who list too, and only the roster has seats.
-const roster = () => within(screen.getByRole('heading', { name: 'Members' }).closest('section')!);
+const roster = () => within(screen.getByRole('region', { name: 'Find your name' }));
 const rowFor = (name: string) => roster().getByText(name).closest('li')!;
 
 beforeEach(() => {
@@ -89,7 +89,6 @@ describe('loading the tab', () => {
       }),
     );
     sharedSummary.mockResolvedValue(summary({ groupName: 'Second tab' }));
-    const { SharedGroupPage } = await import('./SharedGroupPage');
     render(
       <MemoryRouter initialEntries={['/s/first']}>
         <Link to="/s/second">Second link</Link>
@@ -114,7 +113,6 @@ describe('loading the tab', () => {
         finish = resolve;
       }),
     );
-    const { SharedGroupPage } = await import('./SharedGroupPage');
     render(
       <MemoryRouter initialEntries={['/s/first']}>
         <Link to="/s/second">Second link</Link>
@@ -137,7 +135,97 @@ describe('loading the tab', () => {
     await open();
     expect(screen.getByLabelText('Loading the tab')).toBeInTheDocument();
     expect(await screen.findByText('Tahoe cabin')).toBeInTheDocument();
-    expect(screen.getByText('$90.00')).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Spent together' })).toHaveTextContent('$90.00');
+  });
+
+  it('shows a complete receipt and single-category spend without offering a chart switch', async () => {
+    await open();
+    const receipt = await screen.findByRole('complementary', { name: 'Spent together' });
+    expect(receipt).toHaveTextContent('Average per person$30.00');
+    expect(receipt).toHaveTextContent('Bob pays Alice');
+    const spending = screen.getByRole('region', { name: 'Spending together' });
+    expect(spending).toHaveTextContent('Food & Drink');
+    expect(spending).toHaveTextContent('$90.00');
+    expect(within(spending).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText(/sign in before joining/)).toBeVisible();
+  });
+
+  it('keeps the category switch keyboard accessible for a split across categories', async () => {
+    sharedSummary.mockResolvedValue(
+      summary({
+        breakdown: [
+          { category: 'food', cents: 7_500 },
+          { category: 'transport', cents: 1_500 },
+        ],
+      }),
+    );
+    const user = await open();
+    const chart = await screen.findByRole('button', { name: /donut/i });
+    chart.focus();
+    await user.keyboard('{Enter}');
+    expect(chart).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('img', { name: 'Spending by category' })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: /bars/i }));
+    expect(screen.getByText('$75.00')).toBeVisible();
+  });
+
+  it('keeps a new tab free of settlement labels and category charts', async () => {
+    sharedSummary.mockResolvedValue(
+      summary({
+        totalSpentCents: 0,
+        perPersonCents: 0,
+        suggested: [],
+        breakdown: [],
+        members: summary().members.map((m) => ({ ...m, netCents: 0 })),
+      }),
+    );
+    await open();
+    expect(await screen.findByText('No expenses yet.')).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Spending together' })).not.toBeInTheDocument();
+    expect(roster().queryByText(/settled up/i)).not.toBeInTheDocument();
+    expect(within(rowFor('Bob')).getByRole('button', { name: 'This is me (Bob)' })).toBeEnabled();
+  });
+
+  it('shows full names and large amounts on the receipt and in the claim control', async () => {
+    const name = 'Alexandra'.repeat(8);
+    const amount = 123_456_789_012;
+    sharedSummary.mockResolvedValue(
+      summary({
+        groupName: name,
+        totalSpentCents: amount,
+        perPersonCents: amount / 2,
+        memberCount: 2,
+        members: [
+          { userId: 'u1', displayName: 'Alice', netCents: amount / 2, isPlaceholder: false },
+          { userId: 'u2', displayName: name, netCents: -amount / 2, isPlaceholder: true },
+        ],
+        suggested: [{ fromName: name, toName: 'Alice', amountCents: amount / 2 }],
+        breakdown: [{ category: 'food', cents: amount }],
+      }),
+    );
+    await open();
+    const receipt = await screen.findByRole('complementary', { name: 'Spent together' });
+    expect(receipt).toHaveTextContent('$1,234,567,890.12');
+    expect(receipt).toHaveTextContent(name + ' pays Alice');
+    expect(screen.getByRole('heading', { level: 1, name })).toBeVisible();
+    const member = rowFor(name);
+    expect(member).toHaveTextContent('$617,283,945.06');
+    expect(within(member).getByRole('button', { name: 'This is me (' + name + ')' })).toBeEnabled();
+  });
+
+  it('shows the recorded total on a settled tab', async () => {
+    sharedSummary.mockResolvedValue(
+      summary({
+        suggested: [],
+        totalSettledCents: 6_000,
+        members: summary().members.map((m) => ({ ...m, netCents: 0 })),
+      }),
+    );
+    await open();
+    const receipt = await screen.findByRole('complementary', { name: 'Spent together' });
+    expect(receipt).toHaveTextContent('Settled so far$60.00');
+    expect(receipt).toHaveTextContent('All settled up.');
+    expect(within(rowFor('Bob')).getByText(/settled up/i)).toBeVisible();
   });
 
   /*

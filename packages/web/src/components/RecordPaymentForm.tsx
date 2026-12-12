@@ -1,12 +1,6 @@
 import { PaymentParties, type PaymentParty } from './PaymentParties';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import {
-  formatMoney as fmt,
-  currencySymbol,
-  dollarsToCents,
-  participantLabels,
-  type MoneyFormatter,
-} from '@owewell/shared';
+import { formatMoney as fmt, dollarsToCents, participantLabels, type MoneyFormatter } from '@owewell/shared';
 import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '@owewell/core';
 import { PaymentMethodSelect } from './PaymentMethodSelect';
 import {
@@ -21,9 +15,8 @@ import { preferredMethod } from '../lib/payLinks';
 import type { GroupMember } from '../lib/groups';
 import type { Balance } from '../lib/groups';
 import { previewPaymentPlan } from '../lib/settlementGuide';
-import { normalizeAmountInput, updateAmountInput } from '../lib/format';
 import { isOffline, OUTBOX_STORAGE_ERROR } from '../lib/outbox';
-import { FormError } from './FormFields';
+import { EntryAmount, FormError } from './FormFields';
 
 export type PaymentPartiesPreset = Pick<SuggestedPayment, 'fromUserId' | 'toUserId'> & {
   method: PaymentMethod;
@@ -184,18 +177,18 @@ export function RecordPaymentForm({
     }
   }
 
-  const symbol = currencySymbol();
-
   return (
     <form onSubmit={(e) => void onSubmit(e)} className="entry-form space-y-3.5">
       <fieldset disabled={submitting} className="entry-fields min-w-0 space-y-3.5">
         <p className="text-sm text-muted">
-          Already paid? Record it here to update the group’s balances. Owewell doesn’t send money.
+          Already paid? Record it here.
+          <br />
+          Owewell doesn’t send money.
         </p>
         {suggestions.length > 0 && (
-          <fieldset>
-            <legend className="mb-2 text-xs font-medium text-muted">Use a suggested transfer</legend>
-            <div className="flex flex-wrap gap-2">
+          <fieldset className="min-w-0">
+            <legend className="sr-only">Suggested transfers</legend>
+            <div className="grid gap-2">
               {suggestions.map((suggestion) => {
                 const suggestionAmount = (suggestion.amountCents / 100).toFixed(2);
                 const selected =
@@ -208,21 +201,15 @@ export function RecordPaymentForm({
                     type="button"
                     onClick={() => applySuggestion(suggestion)}
                     aria-pressed={selected}
-                    className={`rounded-xl border px-3 py-2 text-left text-xs transition active:scale-[0.98] ${
-                      selected
-                        ? 'border-accent bg-accent-soft text-accent'
-                        : 'border-line bg-field text-muted hover:border-accent hover:text-ink'
-                    }`}
+                    className="payment-suggestion"
                   >
-                    <span className="block font-medium text-ink">
-                      {suggestion.fromName} &rarr; {suggestion.toName}
-                    </span>
-                    <span className="tnum">
-                      {(suggestion.amountCents / 100).toLocaleString(undefined, {
-                        style: 'currency',
-                        currency: 'USD',
-                      })}
-                    </span>
+                    <span>Use suggested transfer</span>
+                    <strong>
+                      <span>
+                        {suggestion.fromName} pays {suggestion.toName}
+                      </span>
+                      <span className="tnum">{fmt(suggestion.amountCents)}</span>
+                    </strong>
                   </button>
                 );
               })}
@@ -238,34 +225,8 @@ export function RecordPaymentForm({
           setTo={chooseRecipient}
         />
 
-        {/* Keep the amount prominent while preserving digit-based sizing on narrow screens. */}
-        <div className="entry-amount">
-          <span className="entry-amount-label">Payment amount</span>
-          <div className="flex items-baseline justify-center gap-1">
-            <span aria-hidden className="font-display text-xl font-semibold text-faint">
-              {symbol}
-            </span>
-            <input
-              value={amount}
-              onChange={(e) => updateAmountInput(e.target.value, setAmount)}
-              onBlur={() => setAmount(normalizeAmountInput(amount))}
-              placeholder="0.00"
-              inputMode="decimal"
-              enterKeyHint="next"
-              required
-              aria-label="Amount"
-              /* Sized to its own digits, as in the add sheet, so the symbol stays beside the number. */
-              style={{
-                width: `${Math.max(4, amount.length) + 0.3}ch`,
-                maxWidth: '100%',
-                minWidth: 0,
-                fontSize: `clamp(1.25rem, ${90 / Math.max(4, amount.length)}vw, 2.25rem)`,
-              }}
-              className="tnum bg-transparent text-center font-display text-4xl font-medium tracking-tight outline-none placeholder:text-faint"
-            />
-          </div>
-        </div>
-        <label className="block text-xs text-muted">
+        <EntryAmount label="Payment amount" value={amount} onChange={setAmount} />
+        <label className="entry-field">
           Payment method
           <PaymentMethodSelect
             value={method}
@@ -273,13 +234,13 @@ export function RecordPaymentForm({
               setMethod(value);
               setMethodTouched(true);
             }}
-            className="mt-1 w-full"
+            className="w-full"
           />
         </label>
         {usefulLimit > 0 && (
           <fieldset>
             <legend className="mb-2 text-xs font-medium text-muted">Try a partial payment</legend>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="payment-amounts">
               {quickAmounts.map((cents, index) => (
                 <button
                   key={cents}
@@ -381,6 +342,7 @@ export function RecordPaymentForm({
       </fieldset>
       <FormError message={error} />
       <div className="form-submit-bar">
+        <p>Creates a ledger record. No money is sent.</p>
         <span role="status" className="sr-only">
           {submitting ? 'Recording payment…' : ''}
         </span>

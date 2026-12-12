@@ -225,7 +225,7 @@ const assert = require('node:assert/strict');
             await firstCard.click();
             assert.equal(await firstCard.getAttribute('aria-pressed'), 'true');
           }
-          if (name === 'empty') await page.getByText('No groups yet. The calm before the tab.').waitFor();
+          if (name === 'empty') await page.getByText('The calm before the tab.').waitFor();
           if (name === 'session-error') await page.getByText('Couldn’t check your sign-in.').waitFor();
           if (
             name.includes('session-pending') ||
@@ -268,7 +268,7 @@ const assert = require('node:assert/strict');
             const dialog = page.getByRole('dialog');
             await dialog.waitFor();
             if (name === 'payment-preview-sheet')
-              await dialog.getByRole('button', { name: /Sam → Alex/ }).click();
+              await dialog.getByRole('button', { name: /Sam pays Alex/ }).click();
             const action = await dialog
               .getByRole('button', { name: 'Record payment', exact: true })
               .boundingBox();

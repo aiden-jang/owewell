@@ -13,7 +13,7 @@ for (const mode of ['total', 'receipt'] as const) {
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: mode === 'receipt' ? 'dark' : 'light' });
     await page.goto(url);
     const add = page.getByRole('button', { name: 'Add expense', exact: true }).first();
-    const sheet = page.getByRole('dialog', { name: 'Add to the tab', exact: true });
+    const sheet = page.getByRole('dialog', { name: 'Add expense', exact: true });
     await add.click();
     const description = 'Dinner for friends from the whole neighborhood';
     if (mode === 'receipt') {

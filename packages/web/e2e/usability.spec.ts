@@ -29,7 +29,7 @@ test('expense formats protect real drafts while a blank format choice stays dism
   await page.goto(`/groups/${saved.id}`);
   const open = page.getByRole('button', { name: 'Add expense', exact: true }).first();
   await open.click();
-  let sheet = page.getByRole('dialog', { name: 'Add to the tab', exact: true });
+  let sheet = page.getByRole('dialog', { name: 'Add expense', exact: true });
   await sheet.getByLabel('Amount', { exact: true }).fill('10.00');
   await sheet.getByLabel('What the expense was for').fill('Dinner draft');
   await sheet.getByRole('button', { name: 'Itemize a receipt', exact: true }).click();
@@ -45,7 +45,7 @@ test('expense formats protect real drafts while a blank format choice stays dism
   await expect(sheet.getByLabel('Amount', { exact: true })).toHaveValue('10.00');
   await sheet.getByRole('button', { name: 'Itemize a receipt', exact: true }).click();
   await confirm.getByRole('button', { name: 'Discard and switch', exact: true }).click();
-  sheet = page.getByRole('dialog', { name: 'Add to the tab', exact: true });
+  sheet = page.getByRole('dialog', { name: 'Add expense', exact: true });
   await expect(sheet.getByRole('button', { name: 'Itemize a receipt', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
@@ -66,7 +66,7 @@ test('saving an expense prevents switching away and records exactly one real exp
   const saved = await group(page);
   await page.goto(`/groups/${saved.id}`);
   await page.getByRole('button', { name: 'Add expense', exact: true }).first().click();
-  const sheet = page.getByRole('dialog', { name: 'Add to the tab', exact: true });
+  const sheet = page.getByRole('dialog', { name: 'Add expense', exact: true });
   await sheet.getByLabel('Amount', { exact: true }).fill('40.00');
   await sheet.getByLabel('What the expense was for').fill('Shared dinner');
   let release!: () => void;

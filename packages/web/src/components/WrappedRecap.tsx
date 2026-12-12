@@ -1,7 +1,7 @@
 import { formatMoney as fmt } from '@owewell/shared';
 import { type ReactNode } from 'react';
 import { Icon } from './Icon';
-import { ReceiptFace } from './ReceiptFace';
+import { SettledMark } from './SettledMark';
 import { useToast } from './Toast';
 import { useShareAction } from '../lib/useShareAction';
 import type { GroupRecap } from '../lib/groupRecap';
@@ -46,10 +46,10 @@ export function WrappedRecap({
 
   return (
     <section className="settled-recap">
-      <ReceiptFace className="settled-recap-mark" />
+      <SettledMark />
       <h2 className="editorial-title text-4xl">The settled tab</h2>
       <p className="mt-1 text-sm text-muted [overflow-wrap:anywhere]">
-        {groupName} · {memberCount} people
+        {groupName} · {memberCount} {memberCount === 1 ? 'person' : 'people'}
       </p>
       <dl className="mt-5 divide-y divide-line border-y border-line">
         <div className="recap-line">
@@ -82,7 +82,7 @@ export function WrappedRecap({
         type="button"
         onClick={shareSettledRecap}
         disabled={recapShareStatus !== null}
-        className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-accent/20 bg-accent-soft px-3.5 py-2 text-sm font-semibold text-accent transition hover:border-accent/35 hover:bg-accent/10 active:scale-[0.98] disabled:cursor-default disabled:opacity-70"
+        className="group-primary group-secondary w-full disabled:cursor-default disabled:opacity-70"
       >
         <Icon name="share" size={14} />
         {recapShareStatus === 'sharing'

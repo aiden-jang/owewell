@@ -43,24 +43,23 @@ export function DashboardGroupCard({
   // Empty groups show their creation date; spending groups show the latest activity.
   const activity =
     group.totalSpentCents > 0 ? timeAgo(group.lastActivityAt) : `started ${timeAgo(group.createdAt)}`;
-  const isSel = selected;
   const selecting = selectMode && !group.archived;
   const inner = (
     <>
-      <span className="relative shrink-0">
+      <span className="directory-art">
         <GroupArtwork name={group.name} />
-        {selecting && isSel && (
+        {selecting && selected && (
           <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-accent text-accent-ink ring-2 ring-canvas">
             <Icon name="check" size={12} />
           </span>
         )}
       </span>
       <span className="min-w-0">
-        <span className="group-card-title">{group.name}</span>
-        <span className="group-card-meta block text-xs text-muted">
+        <span className="directory-title">{group.name}</span>{' '}
+        <span className="directory-meta">
           {group.memberCount} {group.memberCount === 1 ? 'person' : 'people'}
           {activity && (
-            <span className="text-faint">
+            <span className="text-muted">
               {' '}
               &middot; {group.totalSpentCents > 0 ? 'updated ' : ''}
               {activity}
@@ -69,39 +68,34 @@ export function DashboardGroupCard({
           {/* Dropped when it is only your own figure again, which is what it is whenever you are
                 the group's sole creditor. */}
           {group.totalUnsettledCents > 0 && group.totalUnsettledCents !== Math.abs(group.netCents) && (
-            <span className="tnum text-faint"> &middot; {fmt(group.totalUnsettledCents)} unsettled</span>
+            <span className="tnum"> &middot; {fmt(group.totalUnsettledCents)} unsettled</span>
           )}
         </span>
-      </span>
-      <span className={`group-card-balance tnum ${label.className}`}>
-        {label.text}
+      </span>{' '}
+      <span className={`directory-balance tnum ${label.className}`}>
+        {label.text}{' '}
         {group.netCents !== 0 && (
-          <span className="block text-xs font-normal text-muted">
-            {group.netCents > 0 ? 'Owed to you' : 'You owe'}
-          </span>
+          <span className="block text-xs font-normal">{group.netCents > 0 ? 'Owed to you' : 'You owe'}</span>
         )}
       </span>
       {/* Keep the chevron slot in selection mode so names and dates stay aligned. */}
-      <span className="grid w-[18px] shrink-0 place-items-center">
-        {!selecting && <Icon name="chevron-right" size={18} className="text-faint" />}
-      </span>
+      <span className="directory-arrow">{!selecting && <Icon name="chevron-right" size={17} />}</span>
     </>
   );
-  const cls = `group-card ${selecting && isSel ? 'group-card-selected' : ''}`;
   return (
-    <li key={group.id}>
+    <li>
       {selecting ? (
         <button
           type="button"
           disabled={selectionDisabled}
           onClick={() => onToggle(group.id)}
-          aria-pressed={isSel}
-          className={`w-full text-left ${cls}`}
+          aria-pressed={selected}
+          className="directory-row"
         >
           {inner}
         </button>
       ) : (
-        <Link to={`/groups/${group.id}`} className={cls}>
+        <Link to={`/groups/${group.id}`} className="directory-row">
           {inner}
         </Link>
       )}

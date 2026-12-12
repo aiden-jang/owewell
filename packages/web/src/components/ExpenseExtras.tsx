@@ -21,18 +21,16 @@ export function ExpenseExtras({
   expanded: boolean;
 }) {
   return (
-    <>
-      <CategoryPicker value={category} onChange={setCategory} />
-      <details className="expense-extras" open={expanded}>
-        <summary>Date & note</summary>
-        <div className="space-y-3 pt-3">
-          <label className="block text-xs text-muted">
-            Date
-            <DateField value={date} onChange={setDate} />
-          </label>
-          <NoteField value={note} onChange={setNote} />
-        </div>
-      </details>
-    </>
+    <details className="expense-extras" open={expanded}>
+      <summary>Category, date & note</summary>
+      <div className="space-y-3 pb-3">
+        <CategoryPicker value={category} onChange={setCategory} />
+        <label className="block text-xs text-muted">
+          Date
+          <DateField value={date} onChange={setDate} />
+        </label>
+        <NoteField value={note} onChange={setNote} />
+      </div>
+    </details>
   );
 }

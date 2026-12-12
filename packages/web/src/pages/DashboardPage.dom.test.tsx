@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { GroupSummary } from '../lib/groups';
+import { DashboardPage } from './DashboardPage';
 
 /**
  * The dashboard, driven rather than eyeballed. Everything here was reported by hand and none of it
@@ -62,7 +63,6 @@ vi.mock('../components/Toast', () => ({ useToast: () => toastStub }));
 
 async function open(groups: GroupSummary[] = [group()]) {
   list.mockResolvedValue(groups);
-  const { DashboardPage } = await import('./DashboardPage');
   render(
     <MemoryRouter>
       <Routes>
@@ -74,7 +74,7 @@ async function open(groups: GroupSummary[] = [group()]) {
   // Wait for the first load, so tests never race the skeleton.
   await waitFor(() =>
     expect(
-      screen.getByRole('button', { name: groups.length ? /^new$/i : 'Create your first group' }),
+      screen.getByRole('button', { name: groups.length ? /^new group$/i : 'Create your first group' }),
     ).toBeInTheDocument(),
   );
   return userEvent.setup();
@@ -104,9 +104,9 @@ describe('creating a group', () => {
     expect(screen.queryByText(/give the group a name/i)).not.toBeInTheDocument();
     await user.pointer({ keys: '[/MouseLeft]' });
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^new$/i })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /^new group$/i })).toHaveFocus();
     expect(create).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: /^new$/i }));
+    await user.click(screen.getByRole('button', { name: /^new group$/i }));
     await user.tab({ shift: true });
     expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     expect(screen.queryByText(/give the group a name/i)).not.toBeInTheDocument();
@@ -154,7 +154,7 @@ describe('creating a group', () => {
     // Re-opening must not show the previous name still sitting there.
     await waitFor(() => expect(screen.queryByRole('textbox')).not.toBeInTheDocument());
     await user.click(await screen.findByRole('link', { name: 'Your groups' }));
-    await user.click(await screen.findByRole('button', { name: /^new$/i }));
+    await user.click(await screen.findByRole('button', { name: /^new group$/i }));
     expect(screen.getByRole('textbox')).toHaveValue('');
   });
 
@@ -167,7 +167,7 @@ describe('creating a group', () => {
           finish = resolve;
         }),
     );
-    await user.click(screen.getByRole('button', { name: /^new$/i }));
+    await user.click(screen.getByRole('button', { name: /^new group$/i }));
     const name = screen.getByRole('textbox', { name: 'Group name' });
     await user.type(name, 'Weekend away');
     await user.click(screen.getByRole('button', { name: /^create$/i }));
@@ -198,7 +198,7 @@ describe('New and Select are one at a time', () => {
     await user.click(screen.getByRole('button', { name: /new/i }));
     expect(screen.getByRole('textbox')).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    expect(screen.getByRole('button', { name: /^new$/i })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /^new group$/i })).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: /select/i }));
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
@@ -259,10 +259,6 @@ describe('the date on each row', () => {
   });
 });
 
-/*
- * The headline is the net; the chips are its two halves. They only earn a line when the halves are
- * not just the headline again — owed in every group and owing in none prints the same figure twice.
- */
 describe('the overall total and its breakdown', () => {
   test('shows both halves when you are owed in one group and owing in another', async () => {
     await open([
@@ -309,9 +305,47 @@ test('equal owed and owing totals explain that groups still need settling', asyn
 
 test('the first-group action opens a labeled name field', async () => {
   const user = await open([]);
-  expect(screen.queryByRole('button', { name: /^new$/i })).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'The calm before the tab.' })).toBeVisible();
+  expect(screen.queryByRole('heading', { name: /Your groups/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Overall balance' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^new group$/i })).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Create your first group' }));
   expect(screen.getByRole('textbox', { name: 'Group name' })).toHaveFocus();
   await user.keyboard('{Escape}');
   expect(screen.getByRole('button', { name: 'Create your first group' })).toHaveFocus();
+});
+
+test('the net and group count exclude archived balances even when their rows are visible', async () => {
+  const user = await open([
+    group({ id: 'a', name: 'Tahoe', netCents: 6052 }),
+    group({ id: 'b', name: 'Flat', netCents: -3625 }),
+    group({ id: 'c', name: 'Old trip', netCents: -8000, archived: true }),
+  ]);
+  const overall = screen.getByRole('region', { name: 'Overall balance' });
+  expect(overall).toHaveTextContent('You’re owed overall$24.27');
+  expect(overall).toHaveTextContent('owed to you$60.52');
+  expect(overall).toHaveTextContent('you owe$36.25');
+  expect(screen.getByRole('heading', { name: 'Your groups 2' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Archived (1)' }));
+  expect(screen.getByRole('link', { name: /Old trip/ })).toHaveTextContent('-$80.00');
+  expect(overall).toHaveTextContent('$24.27');
+});
+
+test('selection keeps the full name and direction and leaves archived groups navigable', async () => {
+  const name = 'WeekendAway'.repeat(6);
+  const user = await open([
+    group({ id: 'a', name, netCents: -123456789 }),
+    group({ id: 'b', name: 'Old trip', archived: true }),
+  ]);
+  await user.click(screen.getByRole('button', { name: 'Archived (1)' }));
+  await user.click(screen.getByRole('button', { name: 'Select' }));
+  const row = screen.getByRole('button', { name: /WeekendAway/ });
+  expect(row).toHaveTextContent(name);
+  expect(row).toHaveTextContent('-$1,234,567.89');
+  expect(row).toHaveTextContent('You owe');
+  await user.click(row);
+  expect(row).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('link', { name: /Old trip/ })).toHaveAttribute('href', '/groups/b');
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.getByRole('link', { name: /WeekendAway/ })).toHaveAttribute('href', '/groups/a');
 });

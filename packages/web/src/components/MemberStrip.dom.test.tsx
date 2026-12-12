@@ -34,10 +34,12 @@ describe('MemberStrip', () => {
     expect(onOpen).toHaveBeenCalled();
   });
 
-  /*
-   * Six people, five faces. The overflow chip is the only thing carrying the other one, so if it
-   * silently dropped them the strip would under-report the group.
-   */
+  it('names the other member on a two-person tab', () => {
+    render(<MemberStrip members={roster(2)} onOpen={vi.fn()} currentUserId="u1" />);
+    expect(screen.getByRole('button', { name: /^2 members\./ })).toHaveTextContent('You and Person 0');
+  });
+
+  // Eight members and five faces leave three people to count in the overflow chip.
   it('counts the people the faces do not fit', () => {
     render(<MemberStrip members={roster(8)} onOpen={vi.fn()} />);
     expect(screen.getByText('+3')).toBeInTheDocument();

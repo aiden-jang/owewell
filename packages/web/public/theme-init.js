@@ -15,7 +15,7 @@
           : 'warm';
     document.documentElement.dataset.theme = name;
     if (stored) {
-      var color = name === 'dark' ? '#151d1e' : '#f7f4ec';
+      var color = name === 'dark' ? '#132420' : '#f2f5ef';
       document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
         m.setAttribute('content', color);
         m.removeAttribute('media');

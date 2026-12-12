@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Expense } from '../lib/expenses';
 import type { GroupMember } from '../lib/groups';
@@ -94,6 +94,31 @@ beforeEach(() => {
 });
 
 describe('the next expense', () => {
+  it('keeps the count and viewer share in sync when participants change', async () => {
+    const user = await open({ ownerId: 'a' });
+    expect(screen.getByText('2 people')).toBeVisible();
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '90' } });
+    expect(screen.getByText('Your share $45.00 · split 2 ways')).toBeVisible();
+    await user.click(screen.getByRole('checkbox', { name: 'Bob' }));
+    expect(screen.getByText('1 person')).toBeVisible();
+    expect(screen.getByText('Your share $90.00 · split 1 way')).toBeVisible();
+  });
+
+  it('keeps the chosen category and note after collapsing the optional fields', async () => {
+    const user = await open();
+    fireEvent.change(screen.getByLabelText('What the expense was for'), { target: { value: 'Dinner' } });
+    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '90' } });
+    const toggle = screen.getByText('Category, date & note');
+    expect(screen.getByText('Groceries')).not.toBeVisible();
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: 'Groceries' }));
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Brought snacks' } });
+    await user.click(toggle);
+    await submit(user);
+    await waitFor(() => expect(onCreated).toHaveBeenCalled());
+    expect(create.mock.calls[0]![1]).toMatchObject({ category: 'groceries', note: 'Brought snacks' });
+  });
+
   it('remembers the group split setup without reusing the last amount', async () => {
     const user = await open();
     await fillBasics(user);

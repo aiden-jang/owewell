@@ -90,7 +90,10 @@ beforeEach(() => {
 
 describe('picking a mode', () => {
   it('starts on splitting a total, which is what most people are doing', async () => {
-    await open();
+    await open({ groupName: 'Weekend away' });
+    expect(screen.getByRole('dialog', { name: 'Add expense' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Add expense' })).toBeVisible();
+    expect(screen.getByText('Weekend away')).toBeVisible();
     expect(screen.getByText('simple form')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Split a total' })).toHaveAttribute('aria-pressed', 'true');
   });

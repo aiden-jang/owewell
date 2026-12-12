@@ -60,6 +60,7 @@ test('calculator dropdowns reserve space for their arrows and keep native select
   await page.goto('/split');
   const name = 'AlexandriaMontgomeryWithAnUnbrokenName';
   await page.getByPlaceholder('Person 2').fill(name);
+  await page.getByText('More options', { exact: true }).click();
   await page.getByLabel('different people paid').check();
   await page.getByText('Change whose share is shown', { exact: true }).click();
   const selects = page.getByRole('combobox');
@@ -85,15 +86,16 @@ for (const theme of ['warm', 'dark']) {
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expectPlaceholderContrast(page.getByLabel('Person 2 name'));
     await expectPlaceholderContrast(page.getByLabel('Bill amount'), 3);
-    await page.getByText('Add a tip', { exact: true }).click();
-    await expectPlaceholderContrast(page.getByLabel('Custom tip percentage'));
+    const bill = page.getByRole('group', { name: 'Bill details', exact: true });
+    await bill.getByText('Add a tip', { exact: true }).click();
+    await expectPlaceholderContrast(bill.getByLabel('Custom tip percentage'));
     await expectNoHorizontalOverflow(page);
     await page.screenshot({ path: info.outputPath('calculator-placeholders.png'), animations: 'disabled' });
 
     const { url } = await dinner(page);
     await page.goto(url);
     await page.getByRole('button', { name: 'Add expense', exact: true }).first().click();
-    const form = page.getByRole('dialog', { name: 'Add to the tab', exact: true });
+    const form = page.getByRole('dialog', { name: 'Add expense', exact: true });
     await form.getByRole('button', { name: 'Itemize a receipt' }).click();
     await expectPlaceholderContrast(form.getByLabel('What the expense was for'));
     await expectPlaceholderContrast(form.getByLabel('Item 1 amount', { exact: true }));

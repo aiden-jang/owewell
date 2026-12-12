@@ -134,6 +134,10 @@ describe('the split itself', () => {
   it('starts with a bill amount and keeps optional controls behind a disclosure', async () => {
     const user = await open();
     expect(screen.getByLabelText('Bill amount')).toBeVisible();
+    expect(screen.getByLabelText('different people paid')).not.toBeVisible();
+    await user.click(screen.getByText('More options'));
+    expect(screen.getByLabelText('different people paid')).toBeVisible();
+    expect(screen.getByRole('button', { name: '+ Add item' })).toBeEnabled();
     expect(screen.getByLabelText('Item 1 description')).not.toBeVisible();
     await user.click(screen.getByText('Details & split options'));
     expect(screen.getByLabelText('Item 1 description')).toBeVisible();
@@ -159,6 +163,7 @@ describe('the split itself', () => {
     const user = await open();
     await namePeople(user, 'Alice', 'Bob');
     await user.type(screen.getByLabelText('Bill amount'), '40');
+    await user.click(screen.getByText('More options'));
     await user.click(screen.getByRole('button', { name: '+ Add item' }));
     const second = screen.getByLabelText('Item 2 amount');
     expect(screen.getByRole('button', { name: 'Copy summary' })).toBeEnabled();
@@ -176,6 +181,11 @@ describe('the split itself', () => {
     expect(screen.getByLabelText('Item 1 description')).toHaveValue('Dinner (example)');
     expect(owedLines()).toEqual(['Sam owes you$16.00', 'Jo owes you$16.00']);
     expect(screen.getByText('You’re owed').parentElement).toHaveTextContent('$32.00');
+    const receipt = within(screen.getByRole('complementary', { name: 'Your split' }));
+    expect(receipt.getByText('Your share').closest('p')).toHaveTextContent('$16.00');
+    expect(receipt.getByText('Bill total').closest('p')).toHaveTextContent('$48.00');
+    expect(receipt.getByText('Split between').closest('p')).toHaveTextContent('3 people');
+    expect(receipt.getByRole('button', { name: 'Copy summary' })).toBeEnabled();
   });
 
   it('hides the example action as soon as a visitor starts their own bill', async () => {
@@ -215,6 +225,7 @@ describe('the split itself', () => {
     await namePeople(user, 'Alice', 'Bob');
     await fillItem(user, 1, 'Dinner', '40.00');
     // Bob covers his own line, so nobody owes anybody.
+    await user.click(screen.getByText('More options'));
     await user.click(screen.getByLabelText('different people paid'));
     await user.click(screen.getByRole('button', { name: /Add item/i }));
     await fillItem(user, 2, 'Drinks', '40.00');
@@ -361,6 +372,7 @@ describe('who paid for which line', () => {
     await fillItem(user, 1, 'Dinner', '40.00');
     const beforeToggle = owedLines();
 
+    await user.click(screen.getByText('More options'));
     await user.click(screen.getByLabelText('different people paid'));
     expect(owedLines()).toEqual(beforeToggle);
   });
@@ -369,6 +381,7 @@ describe('who paid for which line', () => {
     const user = await open();
     await namePeople(user, 'Alice', 'Bob', 'Cara');
     await fillItem(user, 1, 'Dinner', '60.00');
+    await user.click(screen.getByText('More options'));
     await user.click(screen.getByLabelText('different people paid'));
 
     const paidBy = screen.getByLabelText('Item 1 paid by');
@@ -412,6 +425,7 @@ describe('who paid for which line', () => {
     const user = await open();
     await namePeople(user, 'Alice', 'Bob');
     await fillItem(user, 1, 'Dinner', '40.00');
+    await user.click(screen.getByText('More options'));
     await user.click(screen.getByLabelText('different people paid'));
 
     const paidBy = screen.getByLabelText('Item 1 paid by');
@@ -436,6 +450,7 @@ describe('the odd cent', () => {
 
     await user.clear(screen.getByLabelText('Item 1 description'));
     await user.clear(screen.getByLabelText('Bill amount'));
+    await user.click(screen.getByText('More options'));
     await user.click(screen.getByRole('button', { name: /Add item/i }));
     await fillItem(user, 2, 'Dinner', '10.00');
 

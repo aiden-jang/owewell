@@ -113,13 +113,13 @@ describe('which of the four things it says', () => {
   it('states your position when you are owed', async () => {
     await open();
     expect(screen.getByText("You're owed")).toBeInTheDocument();
-    expect(screen.getByText('$30.00')).toBeInTheDocument();
+    expect(screen.getByText('$30')).toHaveTextContent(/^\$30\.00$/);
   });
 
   it('states it the other way round when you owe', async () => {
     await open({ currentUserId: 'b' });
     expect(screen.getByText('You owe')).toBeInTheDocument();
-    expect(screen.getByText('$30.00')).toBeInTheDocument();
+    expect(screen.getByText('$30')).toHaveTextContent(/^\$30\.00$/);
   });
 
   /*

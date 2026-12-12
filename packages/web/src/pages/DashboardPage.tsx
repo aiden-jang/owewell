@@ -1,4 +1,3 @@
-import { DashboardIntro } from '../components/SplitIntro';
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useDashboardMode } from './useDashboardMode.js';
 import { useDashboardGroups } from './useDashboardGroups';
@@ -120,17 +119,17 @@ export function DashboardPage(): ReactNode {
   const hasAnySpend = activeGroups.some((g) => g.totalSpentCents > 0);
   const othersStillOwe = activeGroups.some((g) => g.totalUnsettledCents > 0);
   const selectedGroups = (groups ?? []).filter((g) => selected.has(g.id));
+  const firstVisit = groups?.length === 0;
   const allOwned = selectedGroups.length > 0 && selectedGroups.every((g) => g.isOwner);
 
   return (
     <div className="flex-1">
       <AppHeader />
-      <main
-        id="main"
-        tabIndex={-1}
-        className={`workspace-width mx-auto w-full px-4 py-8 ${selectMode ? 'pb-28' : ''}`}
-      >
-        <DashboardIntro />
+      <main id="main" tabIndex={-1} className={`tabs-page ${selectMode ? 'tabs-selecting' : ''}`}>
+        <div className="tabs-intro">
+          <h1>Your tabs</h1>
+          <p>Your balances across all groups.</p>
+        </div>
         {pending.missingResume && (
           <p className="mb-4 text-sm text-muted" role="status">
             That split is no longer waiting to save.
@@ -165,147 +164,147 @@ export function DashboardPage(): ReactNode {
           </div>
         )}
 
-        <div className={activeGroups.length > 0 ? 'overview-grid' : undefined}>
-          {activeGroups.length > 0 && (
-            <DashboardBalance totals={totals} hasAnySpend={hasAnySpend} othersStillOwe={othersStillOwe} />
-          )}
+        {activeGroups.length > 0 && (
+          <DashboardBalance totals={totals} hasAnySpend={hasAnySpend} othersStillOwe={othersStillOwe} />
+        )}
 
-          <section aria-labelledby="your-groups" className="min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="your-groups" className="font-display text-xl font-semibold tracking-tight">
-                Your groups
+        <section aria-labelledby={firstVisit ? undefined : 'your-groups'}>
+          {!firstVisit && (
+            <div className="directory-toolbar">
+              <h2 id="your-groups">
+                Your groups{' '}
+                {activeGroups.length > 0 && <span className="directory-count">{activeGroups.length}</span>}
               </h2>
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <div className="directory-actions">
                 {selectMode ? (
-                  <button
-                    type="button"
-                    onClick={exitSelect}
-                    disabled={bulkBusy}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface2 px-3.5 py-1.5 text-sm font-medium transition hover:border-accent active:scale-[0.98]"
-                  >
+                  <button type="button" onClick={exitSelect} disabled={bulkBusy} className="directory-select">
                     Cancel
                   </button>
                 ) : (
                   <>
                     {activeGroups.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={enterSelect}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface2 px-3.5 py-1.5 text-sm font-medium transition hover:border-accent active:scale-[0.98]"
-                      >
-                        <Icon name="check" size={16} /> Select
+                      <button type="button" onClick={enterSelect} className="directory-select">
+                        Select
                       </button>
                     )}
-                    {groups && groups.length > 0 && (
-                      <button
+                    {groups && (
+                      <Button
                         type="button"
+                        block={false}
                         onClick={(event) => {
                           event.currentTarget.focus({ preventScroll: true });
                           openCreate();
                         }}
                         aria-haspopup="dialog"
                         data-focus-return="create-group"
-                        className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface2 px-3.5 py-1.5 text-sm font-medium transition hover:border-accent active:scale-[0.98]"
+                        className="directory-create"
                       >
-                        <Icon name="plus" size={16} /> New
-                      </button>
+                        <Icon name="plus" size={17} /> New group
+                      </Button>
                     )}
                   </>
                 )}
               </div>
             </div>
-
-            <div className="mt-4">
-              {loadError && groups === null ? (
-                <EmptyState
-                  tone="problem"
-                  icon="users"
-                  title="Couldn't load your groups."
-                  body="Probably a hiccup on our end, not you."
-                  action={
-                    <Button variant="secondary" onClick={() => loadGroups()}>
-                      Try again
-                    </Button>
-                  }
-                />
-              ) : groups === null ? (
-                <SkeletonList rows={3} />
-              ) : activeGroups.length === 0 && archivedGroups.length === 0 ? (
-                <EmptyState
-                  tone="invite"
-                  icon="users"
-                  title="No groups yet. The calm before the tab."
-                  action={
-                    <Button
-                      block={false}
-                      aria-haspopup="dialog"
-                      data-focus-return="create-group"
-                      onClick={(event) => {
-                        event.currentTarget.focus({ preventScroll: true });
-                        openCreate();
-                      }}
-                    >
-                      Create your first group
-                    </Button>
-                  }
-                  body="Create a group to start keeping track of shared expenses."
-                />
-              ) : (
+          )}
+          {loadError && groups === null ? (
+            <EmptyState
+              tone="problem"
+              icon="users"
+              title="Couldn't load your groups."
+              body="Probably a hiccup on our end, not you."
+              action={
+                <Button variant="secondary" onClick={() => loadGroups()}>
+                  Try again
+                </Button>
+              }
+            />
+          ) : groups === null ? (
+            <SkeletonList rows={3} />
+          ) : firstVisit ? (
+            <div className="first-group">
+              <EmptyState
+                tone="invite"
+                icon="users"
+                title="The calm before the tab."
+                action={
+                  <Button
+                    block={false}
+                    aria-haspopup="dialog"
+                    data-focus-return="create-group"
+                    className="directory-create"
+                    onClick={(event) => {
+                      event.currentTarget.focus({ preventScroll: true });
+                      openCreate();
+                    }}
+                  >
+                    <Icon name="plus" size={17} /> Create your first group
+                  </Button>
+                }
+                body="Create a group to start keeping track of shared expenses."
+              />
+              <p>Dinner, a trip, or everyday life together.</p>
+            </div>
+          ) : (
+            <>
+              {activeGroups.length > 0 ? (
                 <>
-                  {activeGroups.length > 0 ? (
-                    <ul className="dashboard-groups surface">
-                      {activeGroups.map((group) => (
+                  <div className="directory-labels" aria-hidden="true">
+                    <span>Group</span>
+                    <span>Your balance</span>
+                  </div>
+                  <ul className="dashboard-groups">
+                    {activeGroups.map((group) => (
+                      <DashboardGroupCard
+                        key={group.id}
+                        group={group}
+                        selectMode={selectMode}
+                        selected={selected.has(group.id)}
+                        selectionDisabled={bulkBusy}
+                        onToggle={toggleSelected}
+                      />
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
+                  No active groups. Your archived ones are below.
+                </p>
+              )}
+              {archivedGroups.length > 0 && (
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    onClick={() => setShowArchived((v) => !v)}
+                    aria-expanded={showArchived}
+                    aria-controls={showArchived ? 'archived-groups' : undefined}
+                    className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted transition hover:text-ink"
+                  >
+                    <Icon name="archive" size={15} /> Archived ({archivedGroups.length})
+                    <Icon
+                      name="chevron-right"
+                      size={15}
+                      className={`transition ${showArchived ? 'rotate-90' : ''}`}
+                    />
+                  </button>
+                  {showArchived && (
+                    <ul id="archived-groups" className="dashboard-groups mt-2.5">
+                      {archivedGroups.map((group) => (
                         <DashboardGroupCard
                           key={group.id}
                           group={group}
-                          selectMode={selectMode}
-                          selected={selected.has(group.id)}
-                          selectionDisabled={bulkBusy}
+                          selectMode={false}
+                          selected={false}
                           onToggle={toggleSelected}
                         />
                       ))}
                     </ul>
-                  ) : (
-                    <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
-                      No active groups. Your archived ones are below.
-                    </p>
                   )}
-                  {archivedGroups.length > 0 && (
-                    <div className="mt-4">
-                      <button
-                        type="button"
-                        onClick={() => setShowArchived((v) => !v)}
-                        aria-expanded={showArchived}
-                        aria-controls={showArchived ? 'archived-groups' : undefined}
-                        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-ink"
-                      >
-                        <Icon name="archive" size={15} /> Archived ({archivedGroups.length})
-                        <Icon
-                          name="chevron-right"
-                          size={15}
-                          className={`transition ${showArchived ? 'rotate-90' : ''}`}
-                        />
-                      </button>
-                      {showArchived && (
-                        <ul id="archived-groups" className="dashboard-groups surface mt-2.5">
-                          {archivedGroups.map((group) => (
-                            <DashboardGroupCard
-                              key={group.id}
-                              group={group}
-                              selectMode={false}
-                              selected={false}
-                              onToggle={toggleSelected}
-                            />
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  )}
-                </>
+                </div>
               )}
-            </div>
-          </section>
-        </div>
+            </>
+          )}
+        </section>
       </main>
 
       <Sheet

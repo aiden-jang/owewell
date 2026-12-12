@@ -37,7 +37,10 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: keyof typeo
     <span
       aria-hidden
       className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold ${DIMS[size]}`}
-      style={{ backgroundColor: `var(--p-av-${bucketFor(name)})`, color: 'var(--p-av-ink)' }}
+      style={{
+        backgroundColor: `var(--avatar-fill, var(--p-av-${bucketFor(name)}))`,
+        color: 'var(--p-av-ink)',
+      }}
     >
       {initial}
     </span>

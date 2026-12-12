@@ -126,14 +126,28 @@ export function SettleUpPanel({
     );
   }
 
+  const single = suggested.length === 1;
+  const methodField = (
+    <label className="transfer-method">
+      Payment method
+      <PaymentMethodSelect
+        value={paymentInFlight?.method ?? settleMethod}
+        onChange={(method) => {
+          setSettleMethod(method);
+          setPaymentInFlight((current) => current && { ...current, method });
+        }}
+      />
+    </label>
+  );
+  const recordAnother = onRecordAnother && (
+    <button type="button" className="tap transfer-alternate" onClick={onRecordAnother}>
+      Record a different amount
+    </button>
+  );
   return (
     <section className="settlement-plan">
-      {/* One row at every width. Stacking it on a phone left "Share plan" sitting under the
-          heading with no shape around it, reading as a subtitle rather than as the action it is. */}
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
-          <Icon name="wallet" size={16} /> Suggested payments
-        </h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <h2 className="text-lg font-semibold tracking-tight">Suggested payments</h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <button
             type="button"
@@ -162,89 +176,56 @@ export function SettleUpPanel({
         </div>
       </div>
       <p className="mt-1 text-xs leading-relaxed text-muted">
-        Pay in your usual app, then record the payment here. owewell doesn’t send money.
+        Pay in your usual app, then record the payment here. Owewell doesn’t send money.
       </p>
-      <div className="mt-3 flex items-center justify-between rounded-xl border border-line bg-surface2/50 px-3 py-2 text-xs">
-        <span className="text-muted">
-          {suggested.length} {suggested.length === 1 ? 'transfer' : 'transfers'} left
-        </span>
-        <span className="tnum font-semibold text-ink">{fmt(settlePlanTotal)} remaining</span>
-      </div>
-      {/*
-       * Directly above the buttons it governs. One control, not one per row: the answer is the same
-       * for every transfer in a plan, and eight selects would be eight chances to record the wrong
-       * method.
-       */}
-      <label className="mt-2 flex items-center justify-between gap-1.5 text-xs text-muted">
-        Payment method
-        <PaymentMethodSelect
-          value={paymentInFlight?.method ?? settleMethod}
-          onChange={(method) => {
-            setSettleMethod(method);
-            setPaymentInFlight((current) => current && { ...current, method });
-          }}
-        />
-      </label>
-      {onRecordAnother && (
-        <button
-          type="button"
-          className="tap mt-3 text-sm font-semibold text-accent underline underline-offset-4"
-          onClick={onRecordAnother}
-        >
-          Record a different amount
-        </button>
+      {!single && (
+        <div className="transfer-summary">
+          <div>
+            <p>{suggested.length} transfers left</p>
+            <p className="tnum font-medium">{fmt(settlePlanTotal)} remaining</p>
+          </div>
+          {methodField}
+          {recordAnother}
+        </div>
       )}
-      <ul className="mt-3 space-y-2">
+      <ul className="transfer-list">
         {orderedSuggestions.map((payment) => {
           const key = `${payment.fromUserId}-${payment.toUserId}`;
           return (
-            <li
-              key={key}
-              className={`flex flex-col gap-2 rounded-xl px-2 py-1.5 transition ${
-                paymentInFlight?.key === key
-                  ? 'border border-accent/20 bg-accent-soft'
-                  : key === recommendedPaymentKey
-                    ? 'border border-line bg-surface2/40'
-                    : 'border border-transparent'
-              }`}
-            >
-              {/* Wrap the action before it squeezes the amount and names into a narrow column. */}
-              {/* Above the row, not inside the name column: it labels the whole transfer, and from
-                  in there it pushed the avatar out of line with the amount. */}
-              {key === recommendedPaymentKey && suggested.length > 1 && (
-                <span className="block text-2xs font-semibold uppercase tracking-[0.12em] text-faint">
-                  Start here
-                </span>
-              )}
-              <span className="flex flex-wrap items-start justify-between gap-3 text-sm">
-                <span className="flex min-w-0 flex-1 basis-40 items-start gap-2.5">
-                  <Avatar name={payment.fromName} size="sm" />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="tnum whitespace-nowrap font-semibold">{fmt(payment.amountCents)}</span>
-                    <span className="text-xs text-muted [overflow-wrap:anywhere]">
-                      <span className="font-medium text-ink">{payment.fromName}</span> pays{' '}
-                      <span className="font-medium text-ink">{payment.toName}</span>
-                    </span>
-                  </span>
-                </span>
+            <li key={key} className="transfer-row" data-in-flight={paymentInFlight?.key === key || undefined}>
+              <div className="transfer-path">
+                <Avatar name={payment.fromName} size="md" />
+                <div className="min-w-0">
+                  <p>
+                    <span className="font-medium">{payment.fromName}</span> pays{' '}
+                    <span className="font-medium">{payment.toName}</span>
+                  </p>
+                  {single ? (
+                    <p className="text-xs text-muted">1 transfer left</p>
+                  ) : (
+                    key === recommendedPaymentKey && (
+                      <p className="text-xs font-medium text-accent">Start here</p>
+                    )
+                  )}
+                </div>
+                <strong className="transfer-amount tnum">
+                  {fmt(payment.amountCents)}
+                  {single && <span> remaining</span>}
+                </strong>
+              </div>
+              <div className="transfer-controls">
+                {single && methodField}
                 <button
                   type="button"
                   disabled={settling}
                   onClick={() => void markPaid(payment)}
                   title={`Record ${payment.fromName}'s payment to ${payment.toName}`}
-                  /* Filled on the recommended row only. Four identical accent buttons and the
-                     accent stops meaning "do this one"; START HERE marks the one that earns it. */
-                  className={`tap ml-auto max-w-full shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-60 ${
-                    key === recommendedPaymentKey
-                      ? 'bg-accent text-accent-ink shadow-sm shadow-accent/20 hover:brightness-110'
-                      : 'border border-line-strong text-ink hover:border-accent hover:text-accent'
-                  }`}
+                  className={`group-primary ${key === recommendedPaymentKey || single ? 'btn-gradient' : 'group-secondary'}`}
                 >
                   {paymentInFlight?.key === key ? 'Record sent payment' : 'Record payment'}
                 </button>
-              </span>
-              {/* Indented to the text rather than the avatar, so the row has one left edge. */}
-              <div className="flex flex-wrap items-center gap-1.5 pl-9">
+              </div>
+              <div className="transfer-links">
                 {payment.fromUserId === viewerId &&
                   linksFor(payment).map((link) => (
                     <a
@@ -269,12 +250,12 @@ export function SettleUpPanel({
                     setPaymentNudge((current) => (current === key ? null : key));
                     resetNudgeShare();
                   }}
-                  /* Same pill geometry as the pay links beside it, but quieter: the hairline border
-                     and muted text keep it below the ones that actually move money. */
-                  className="tap rounded-full border border-line px-3 py-1.5 text-xs font-medium text-muted transition hover:border-line-strong hover:text-ink active:scale-[0.98]"
+                  className="tap text-left"
                 >
                   {paymentNudge === key ? 'Close nudge' : 'Nudge'}
+                  {paymentNudge !== key && <span aria-hidden="true"> {payment.fromName}</span>}
                 </button>
+                {single && recordAnother}
                 {paymentInFlight?.key === key && (
                   <span className="basis-full text-2xs text-muted" role="status">
                     Payment app opened. Record it here once it&rsquo;s sent.
@@ -331,6 +312,7 @@ export function SettleUpPanel({
           );
         })}
       </ul>
+      <p className="mt-3 text-xs text-muted">Recording a payment updates this tab.</p>
     </section>
   );
 }

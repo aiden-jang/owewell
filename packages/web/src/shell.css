@@ -1,0 +1,210 @@
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--color-line);
+  background: var(--color-canvas);
+}
+.site-bar,
+.site-footer {
+  width: min(1080px, 100% - 64px);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.site-bar {
+  min-height: 77px;
+  gap: 0 50px;
+  justify-content: space-between;
+}
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 9px;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.06em;
+}
+.brand-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  width: 31px;
+  height: 35px;
+  border-radius: 8px;
+}
+.site-nav {
+  display: flex;
+  align-self: stretch;
+  gap: 26px;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+.site-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  padding-top: 2px;
+}
+.site-nav a[aria-current] {
+  color: var(--color-ink);
+  border-color: var(--color-accent);
+}
+.site-account,
+.site-auth {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 8px;
+  font-size: 0.8125rem;
+}
+.site-account {
+  min-width: 0;
+  max-width: 100%;
+}
+.account-link,
+.logout-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 12px;
+}
+.account-link {
+  gap: 9px;
+  padding-inline: 8px;
+  max-width: 15rem;
+}
+.account-link > span[aria-hidden] {
+  --avatar-fill: #e8dfc4;
+  width: 31px;
+  height: 31px;
+  font-weight: 500;
+}
+.logout-button {
+  color: var(--color-muted);
+}
+.site-auth button {
+  font-weight: 600;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  min-height: 44px;
+}
+.site-auth button:first-child {
+  border-color: var(--color-line-strong);
+}
+.site-footer {
+  min-height: 80px;
+  border-top: 1px solid var(--color-line);
+  gap: 0 22px;
+  padding-block: 12px max(12px, env(safe-area-inset-bottom));
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.site-footer > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.site-footer > a:first-child {
+  margin-right: auto;
+}
+.site-footer > a:not(:first-child) {
+  text-transform: capitalize;
+}
+.palette-switch {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.palette-switch button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.palette-switch [aria-pressed='true'] {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .account-link:hover,
+  .logout-button:hover,
+  .site-auth button:first-child:hover {
+    background: var(--color-accent-soft);
+  }
+  .site-nav a:hover,
+  .site-footer a:hover,
+  .palette-switch button:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+@media (max-width: 760px) {
+  .site-bar,
+  .site-footer {
+    width: calc(100% - 40px);
+  }
+  .site-bar {
+    min-height: 63px;
+    column-gap: 12px;
+  }
+  .site-brand {
+    font-size: 1.3125rem;
+    gap: 8px;
+  }
+  .brand-mark {
+    width: 27px;
+    height: 31px;
+    border-radius: 7px;
+  }
+  .site-auth,
+  .site-nav {
+    font-size: 0.75rem;
+    margin-left: auto;
+  }
+  .site-auth button {
+    padding: 8px 12px;
+  }
+  .site-auth button:first-child {
+    border-color: transparent;
+    padding-inline: 4px;
+  }
+  .site-nav a:first-child,
+  .account-link .truncate {
+    display: none;
+  }
+  .site-account {
+    gap: 0;
+    margin-left: 0;
+  }
+  .account-link {
+    padding-inline: 0;
+  }
+  .site-footer {
+    column-gap: 12px;
+    justify-content: space-between;
+  }
+}
+@media (max-width: 360px) {
+  .site-bar {
+    width: calc(100% - 28px);
+    gap: 0 6px;
+  }
+  .site-brand {
+    font-size: 1.125rem;
+    gap: 6px;
+  }
+  .site-auth {
+    gap: 4px;
+  }
+  .site-auth button {
+    padding-inline: 8px;
+  }
+}

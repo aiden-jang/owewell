@@ -1,0 +1,225 @@
+.shared-page {
+  flex: 1;
+  min-width: 0;
+  width: min(1080px, 100% - 64px);
+  margin-inline: auto;
+  padding-block: 44px 64px;
+  overflow-wrap: anywhere;
+}
+
+.shared-heading {
+  margin-bottom: 32px;
+}
+
+.shared-heading h1 {
+  font: 400 3.625rem/1.08 var(--font-serif);
+  letter-spacing: -0.03em;
+}
+
+.shared-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 350px) minmax(0, 1fr);
+  gap: clamp(30px, 5vw, 58px);
+  align-items: start;
+}
+
+.shared-summary {
+  --shared-amount-size: 3.5625rem;
+  container-type: inline-size;
+  position: relative;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 18px;
+  padding: 29px;
+}
+
+.shared-summary > .receipt-face {
+  position: absolute;
+  top: 24px;
+  right: 25px;
+  width: 28px;
+  height: 34px;
+  color: var(--color-accent);
+}
+
+.shared-summary h2:first-child {
+  padding-inline-end: 40px;
+}
+
+.shared-amount {
+  font-size: var(--shared-amount-size);
+  font-weight: 500;
+  margin: 15px 0 13px;
+  line-height: 1.1;
+}
+
+.shared-amount .tnum {
+  letter-spacing: -0.06em;
+}
+
+.shared-totals {
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px dashed var(--color-line-strong);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.shared-totals > div,
+.shared-transfer,
+.shared-category {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.shared-totals > div + div {
+  margin-top: 8px;
+}
+
+.shared-totals dd,
+.shared-transfer strong,
+.shared-category strong {
+  margin-left: auto;
+  text-align: right;
+}
+
+.shared-transfer {
+  font-size: 0.875rem;
+  margin-top: 17px;
+}
+
+.shared-transfer strong {
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.shared-people {
+  scroll-margin-top: 6rem;
+}
+
+.shared-people h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.shared-intro {
+  font-size: 0.875rem;
+  max-width: 44ch;
+  margin-top: 9px;
+  color: var(--color-muted);
+}
+
+.shared-roster {
+  margin-top: 25px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.shared-person,
+.shared-person-info {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.shared-person {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--color-line);
+  min-height: 87px;
+  padding-block: 12px;
+}
+
+.shared-person-info {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.shared-person > :last-child {
+  margin-left: auto;
+}
+
+.shared-claim {
+  padding: 9px 13px;
+  min-height: 44px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 12px;
+}
+
+.shared-note {
+  margin-top: 16px;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+.shared-spend {
+  container-type: inline-size;
+  margin-top: 39px;
+}
+
+.shared-category {
+  font-size: 0.8125rem;
+}
+
+.shared-spend li > div > .tnum:last-child {
+  width: auto;
+  max-width: 45%;
+}
+
+@container (max-width: 28rem) {
+  .shared-spend > div:has(svg[role='img']) {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 760px) {
+  .shared-page {
+    width: calc(100% - 40px);
+    padding-block: 30px 42px;
+  }
+
+  .shared-heading {
+    margin-bottom: 25px;
+  }
+
+  .shared-heading h1 {
+    font-size: 2.6875rem;
+  }
+
+  .shared-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 27px;
+  }
+
+  .shared-summary {
+    --shared-amount-size: 3.25rem;
+    padding: 23px;
+    border-radius: 16px;
+  }
+
+  .shared-people h2 {
+    font-size: 1.1875rem;
+  }
+
+  .shared-roster {
+    margin-top: 18px;
+  }
+
+  .shared-person,
+  .shared-person-info {
+    gap: 10px;
+  }
+
+  .shared-person {
+    min-height: 80px;
+  }
+
+  .shared-spend {
+    margin-top: 28px;
+  }
+}

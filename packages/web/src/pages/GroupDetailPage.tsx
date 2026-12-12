@@ -108,9 +108,7 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
     ledgerNames.get(userId) ?? group.members.find((m) => m.userId === userId)?.displayName ?? 'Someone';
   const detailExpense = visibleExpenses.find((e) => e.id === detailExpenseId) ?? null;
   const isOwner = group.members.find((m) => m.userId === user?.id)?.role === 'OWNER';
-  // You can be square while the group still has debts between others, so "all settled" is about the
-  // outstanding transfers rather than about any one person. The hero derives its own copy of this
-  // from the same array; here it decides whether there is a wrapped recap to offer at all.
+  // An individual balance can be zero while others still owe each other.
   const groupSettled = suggested.length === 0;
   // Derived rather than cleared by hand, so every path that removes a settlement gets it for free.
   const receipt = liveReceipt(paymentReceipt, settlements);
@@ -226,7 +224,7 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
           Balances
         </Link>
         <button type="button" onClick={() => setMembersOpen(true)}>
-          People
+          People <span aria-hidden="true">{group.members.length}</span>
         </button>
       </nav>
       <div id="group-activity" className="min-w-0" hidden={showingBalances}>
@@ -243,18 +241,18 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
           onOpenExpense={setDetailExpenseId}
           onUndoSettlement={undoSettlement}
           breakdown={
-            <SpendBreakdown
-              expenses={visibleExpenses}
-              categoryFilter={categoryFilter}
-              onSelectCategory={setCategoryFilter}
-            />
+            <>
+              <SpendBreakdown
+                expenses={visibleExpenses}
+                categoryFilter={categoryFilter}
+                onSelectCategory={setCategoryFilter}
+              />
+              {expenses.length > 0 && group.members.length > 1 && (
+                <FrontingInsight balances={balances} expenseCount={expenses.length} />
+              )}
+            </>
           }
         />
-        {expenses.length > 0 && group.members.length > 1 && (
-          <div className="mt-5">
-            <FrontingInsight balances={balances} expenseCount={expenses.length} />
-          </div>
-        )}
       </div>
       <div id="group-balances" hidden={!showingBalances}>
         {suggested.length > 0 ? (
@@ -269,11 +267,11 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
             viewerId={user?.id}
             onRecordAnother={() => openPayment()}
           />
-        ) : (
+        ) : !groupRecap ? (
           <p className="text-sm text-muted">
             {hasActivity ? 'No payments left to settle.' : 'Balances appear after the first expense.'}
           </p>
-        )}
+        ) : null}
         {groupRecap && (
           <WrappedRecap
             groupName={group.name}
@@ -331,6 +329,7 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
       </Sheet>
 
       <AddExpenseSheet
+        groupName={group.name}
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
         groupId={group.id}
@@ -353,6 +352,7 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
         open={paymentOpen !== null}
         onClose={() => setPaymentOpen(null)}
         title="Record payment"
+        subtitle={group.name}
         protectChanges
       >
         <RecordPaymentForm

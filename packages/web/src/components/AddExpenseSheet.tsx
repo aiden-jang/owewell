@@ -15,11 +15,6 @@ import {
 
 export type ExpenseMode = 'simple' | 'itemized';
 
-const BLURB: Record<ExpenseMode, string> = {
-  simple: 'One total, split equally or your way.',
-  itemized: 'Each item goes to the people who had it. Add tax and tip below.',
-};
-
 const LABEL: Record<ExpenseMode, string> = {
   simple: 'Split a total',
   itemized: 'Itemize a receipt',
@@ -29,6 +24,7 @@ export function AddExpenseSheet({
   open,
   onClose,
   groupId,
+  groupName,
   ownerId,
   members,
   onCreated,
@@ -37,6 +33,7 @@ export function AddExpenseSheet({
   open: boolean;
   onClose: () => void;
   groupId: string;
+  groupName?: string;
   ownerId?: string | undefined;
   members: GroupMember[];
   onCreated: (saved: Expense, mode: ExpenseMode) => void;
@@ -100,11 +97,12 @@ export function AddExpenseSheet({
       }}
       onDiscard={discard}
       restoredChanges={!!restored}
-      title="Add to the tab"
+      title="Add expense"
+      subtitle={groupName}
       autoFocusField
       protectChanges
     >
-      <div className="expense-mode mb-2.5 inline-flex w-full rounded-full border border-line bg-field p-1">
+      <div className="expense-mode">
         {(['simple', 'itemized'] as const).map((option) => (
           <button
             key={option}
@@ -112,15 +110,17 @@ export function AddExpenseSheet({
             aria-pressed={mode === option}
             onClick={() => void switchMode(option)}
             disabled={saving}
-            className={`flex-1 rounded-full px-4 py-2 text-sm font-medium transition ${
-              mode === option ? 'bg-surface2 shadow-sm text-ink' : 'text-muted hover:text-ink'
-            }`}
+            className="text-muted transition hover:text-ink"
           >
             {LABEL[option]}
           </button>
         ))}
       </div>
-      <p className="mb-4 text-xs text-muted">{BLURB[mode]}</p>
+      {mode === 'itemized' && (
+        <p className="mb-4 text-xs text-muted">
+          Each item goes to the people who had it. Add tax and tip below.
+        </p>
+      )}
       {restored && (
         <p role="status" className="mb-3 text-sm text-muted">
           Your unfinished expense is back.

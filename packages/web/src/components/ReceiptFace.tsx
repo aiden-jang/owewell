@@ -2,25 +2,24 @@ import type { ReactNode } from 'react';
 
 export function ReceiptFace({ className = '' }: { className?: string }): ReactNode {
   return (
-    <svg className={`receipt-face ${className}`} viewBox="0 0 64 76" fill="none" aria-hidden="true">
+    <svg
+      className={`receipt-face ${className}`}
+      viewBox="0 0 72 86"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
       <path
-        d="M9 5h46v63l-6-4-6 4-6-4-6 4-6-4-6 4-5-4-5 4V5Z"
-        fill="#fffdf8"
-        stroke="#215c60"
-        strokeWidth="2"
+        d="M9 5h54v75l-9-5-9 5-9-5-9 5-9-5-9 5V5Z"
+        fill="currentColor"
+        fillOpacity=".06"
+        strokeWidth="1.5"
       />
-      <path d="M19 17h26m-26 7h17" stroke="#98cec9" strokeWidth="2" strokeLinecap="round" />
-      <g className="receipt-eyes" stroke="#215c60" strokeWidth="3" strokeLinecap="round">
-        <path d="M20 38h5m14 0h5" />
-      </g>
-      <path d="M30 46h4" stroke="#215c60" strokeWidth="2.5" strokeLinecap="round" />
-      <path
-        d="m27 56 3 3 7-7"
-        stroke="#215c60"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      <path d="M21 19h30M21 27h18M31 50q5 5 10 0M21 64h30" />
+      <path className="receipt-eyes" d="M23 42h3m20 0h3" />
     </svg>
   );
 }

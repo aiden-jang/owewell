@@ -18,7 +18,7 @@ async function rejectOfflineExpense(page: Page, receipt = false) {
   await page.goto(url);
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await page.getByRole('button', addExpense).first().click();
-  const add = page.getByRole('dialog', { name: 'Add to the tab', exact: true });
+  const add = page.getByRole('dialog', { name: 'Add expense', exact: true });
   const submit = receipt ? { name: 'Add receipt', exact: true } : addExpense;
   const amount = receipt ? 'Item 1 amount' : 'Amount';
   if (receipt) {

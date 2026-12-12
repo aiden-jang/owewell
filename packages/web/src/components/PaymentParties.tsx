@@ -24,8 +24,8 @@ export function PaymentParties({
   setTo: (id: string) => void;
 }) {
   return (
-    <div className="payment-parties grid gap-3 sm:grid-cols-2">
-      <label className="text-xs text-muted">
+    <div className="entry-pair">
+      <label className="entry-field">
         Who paid
         <SelectField
           value={from}
@@ -40,7 +40,7 @@ export function PaymentParties({
           ))}
         </SelectField>
       </label>
-      <label className="text-xs text-muted">
+      <label className="entry-field">
         Paid to
         <SelectField
           value={to}

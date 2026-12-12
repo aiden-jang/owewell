@@ -1,15 +1,24 @@
 import type { ReactNode } from 'react';
 import { Money, type Transfer } from '@owewell/shared';
-import { ReceiptFace } from './ReceiptFace';
+import { MoneyText } from './MoneyText';
 
 type Props = {
   transfers: Transfer[];
   yourId: string;
   yourShareCents: number | null;
   nameById: (id: string) => string;
+  grandTotal: number;
+  personCount: number;
 };
 
-export function QuickSplitResult({ transfers, yourId, yourShareCents, nameById }: Props): ReactNode {
+export function QuickSplitResult({
+  transfers,
+  yourId,
+  yourShareCents,
+  nameById,
+  grandTotal,
+  personCount,
+}: Props): ReactNode {
   const net = transfers.reduce((sum, { fromUserId, toUserId, amountCents }) => {
     if (fromUserId === yourId) return sum - amountCents;
     if (toUserId === yourId) return sum + amountCents;
@@ -18,36 +27,37 @@ export function QuickSplitResult({ transfers, yourId, yourShareCents, nameById }
   const direction = net > 0 ? 'You’re owed' : net < 0 ? 'You owe' : 'You’re settled';
   return (
     <section className="split-result">
-      <div className="split-balance" aria-live="polite">
-        <ReceiptFace className="split-balance-mark" />
+      <div className="split-balance" aria-live="polite" aria-atomic="true">
         <p>{direction}</p>
-        <p className="tnum split-balance-value">{Money.fromCents(Math.abs(net)).format()}</p>
+        <p className="split-balance-value" data-long={Math.abs(net) >= 100000}>
+          <MoneyText cents={Math.abs(net)} compactFraction duration={0} />
+        </p>
         {yourShareCents !== null && (
-          <p className="text-sm text-muted">
-            <span>Your share</span> {Money.fromCents(yourShareCents).format()}
+          <p className="split-receipt-line">
+            <span>Your share</span> <strong>{Money.fromCents(yourShareCents).format()}</strong>
           </p>
         )}
       </div>
-      <h2 className="mt-5 text-sm font-semibold">Who owes what</h2>
+      <p className="split-receipt-line">
+        <span>Bill total</span> <strong>{Money.fromCents(grandTotal).format()}</strong>
+      </p>
+      <p className="split-receipt-line">
+        <span>Split between</span> <strong>{personCount} people</strong>
+      </p>
+      <h3>Who owes what</h3>
       {transfers.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">All settled up. Nobody owes anybody.</p>
+        <p>All settled up. Nobody owes anybody.</p>
       ) : (
-        <ul className="mt-2 divide-y divide-line border-y border-line">
+        <ul>
           {transfers.map(({ fromUserId, toUserId, amountCents }) => {
             const from = nameById(fromUserId);
             const to = nameById(toUserId);
             return (
-              <li
-                key={`${fromUserId}-${toUserId}`}
-                className="flex items-start justify-between gap-3 py-3 text-sm"
-              >
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  <span className="font-semibold">{from}</span> {from === 'You' ? 'owe' : 'owes'}{' '}
-                  <span className="font-semibold">{to === 'You' ? 'you' : to}</span>
+              <li key={`${fromUserId}-${toUserId}`} className="split-receipt-line">
+                <span>
+                  {from} {from === 'You' ? 'owe' : 'owes'} {to === 'You' ? 'you' : to}
                 </span>
-                <span className="shrink-0 font-semibold tabular-nums">
-                  {Money.fromCents(amountCents).format()}
-                </span>
+                <strong>{Money.fromCents(amountCents).format()}</strong>
               </li>
             );
           })}

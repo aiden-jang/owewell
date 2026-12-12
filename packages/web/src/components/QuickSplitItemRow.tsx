@@ -94,22 +94,22 @@ export default function QuickSplitItemRow({
     }
   }
   return (
-    <fieldset
-      disabled={!!item.generatedTip}
-      className="split-bill-row surface min-w-0 space-y-3 rounded-2xl p-4"
-    >
+    <fieldset disabled={!!item.generatedTip} className="split-bill-row">
       <label className="split-amount-label">
         <span>{itemCount === 1 ? 'Bill amount' : `Item ${index + 1} amount`}</span>
-        <input
-          value={item.amount}
-          onChange={(e) => updateAmountInput(e.target.value, (amount) => onUpdate(item.id, { amount }))}
-          onBlur={() => onUpdate(item.id, { amount: normalizeAmountInput(item.amount) })}
-          placeholder="0.00"
-          inputMode="decimal"
-          className={`${inputClass} tnum split-amount-input`}
-          aria-invalid={amountError !== null}
-          aria-describedby={amountError ? `amount-error-${item.id}` : undefined}
-        />
+        <span className="split-amount-field">
+          <input
+            value={item.amount}
+            onChange={(e) => updateAmountInput(e.target.value, (amount) => onUpdate(item.id, { amount }))}
+            onBlur={() => onUpdate(item.id, { amount: normalizeAmountInput(item.amount) })}
+            placeholder="0.00"
+            inputMode="decimal"
+            className="tnum split-amount-input"
+            data-long={item.amount.length > 8}
+            aria-invalid={amountError !== null}
+            aria-describedby={amountError ? `amount-error-${item.id}` : undefined}
+          />
+        </span>
       </label>
       {amountError && (
         <p id={`amount-error-${item.id}`} className="text-sm text-neg" role="alert">

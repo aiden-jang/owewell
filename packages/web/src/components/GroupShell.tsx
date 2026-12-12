@@ -12,7 +12,7 @@ export function GroupShell({ children }: { children: ReactNode }): ReactNode {
       <main
         id="main"
         tabIndex={-1}
-        className="workspace-width mx-auto flex w-full animate-rise flex-col gap-5 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-8"
+        className="workspace-width group-workspace mx-auto flex w-full flex-col px-4"
       >
         {children}
       </main>

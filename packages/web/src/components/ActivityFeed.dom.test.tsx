@@ -136,6 +136,20 @@ describe('what the feed shows', () => {
     expect(screen.queryByText('Nothing yet.')).not.toBeInTheDocument();
   });
 
+  it('shows the viewer’s recorded share, including when they did not participate', async () => {
+    await open();
+    expect(within(rowFor(/Dinner at Nopa/)).getByText('Your share $40.00')).toBeVisible();
+    expect(within(rowFor(/Cab home/)).getByText('Your share $0.00')).toBeVisible();
+  });
+
+  it('keeps the single-entry search under All activity', async () => {
+    const user = await open({ expenses: [DINNER], settlements: [] });
+    await user.click(screen.getByText('All activity'));
+    await user.type(search(), 'Nopa');
+    expect(rowTexts()).toHaveLength(1);
+    expect(screen.getByText('$80.00 spent')).toBeVisible();
+  });
+
   it('interleaves expenses and payments, newest first', async () => {
     await open();
     expect(rowTexts().map((t) => t.slice(0, 20))).toEqual([
@@ -145,15 +159,10 @@ describe('what the feed shows', () => {
     ]);
   });
 
-  /*
-   * Asserted on the row's text rather than on one element, because the payer's name and the
-   * " paid · <date>" after it are separate spans: only the name may truncate, so that the date
-   * survives a name long enough to fill the row. The space between them has to be real text and not
-   * a flex gap, or this reads "Alicepaid" to a screen reader.
-   */
   it('credits whoever actually paid, date included', async () => {
     await open();
-    expect(rowFor(/Dinner at Nopa/).textContent).toContain('Alice paid · ');
+    expect(rowFor(/Dinner at Nopa/).querySelector('time')).toHaveAttribute('datetime', '2026-08-10');
+    expect(rowFor(/Dinner at Nopa/).textContent).toContain('Alice paid · Split equally');
     expect(rowFor(/Cab/).textContent).toContain('Bob paid · ');
   });
 

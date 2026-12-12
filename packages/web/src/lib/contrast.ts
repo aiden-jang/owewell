@@ -48,46 +48,46 @@ export interface Palette {
 
 /** Deep teal surfaces. */
 export const DARK: Palette = {
-  canvas: '#151d1e',
-  card: '#1d2829',
-  surface2: '#222e2f',
-  ink: '#f3f0e7',
-  muted: '#a5b7b6',
-  faint: '#98aeac',
-  line: '#354647',
-  lineStrong: '#607977',
-  accent: '#98cec9',
-  accentHover: '#b0ddd7',
-  accentSoft: '#243f40',
-  accentInk: '#142d2f',
-  field: '#1d2829',
-  pos: '#4ade80',
-  neg: '#fb8585',
+  canvas: '#132420',
+  card: '#1b302a',
+  surface2: '#1d312b',
+  ink: '#edf2e9',
+  muted: '#adc0b2',
+  faint: '#a5baab',
+  line: '#354e40',
+  lineStrong: '#5e7766',
+  accent: '#c1dac4',
+  accentHover: '#d3e6d4',
+  accentSoft: '#2b4435',
+  accentInk: '#183a2b',
+  field: '#1b302a',
+  pos: '#b6d5b1',
+  neg: '#f2b9a1',
   negSolid: '#d34238',
 };
 
 /**
- * Direction B. Warm and light.
+ * Light sage surfaces.
  *
  * `neg` needs a brightness gap from `pos`, not just a different hue: separated by hue alone they are
  * one colour to a red-green colourblind reader, in an app whose job is saying which way money goes.
  */
 export const WARM: Palette = {
-  canvas: '#f7f4ec',
-  card: '#fffdf7',
-  surface2: '#eeeade',
-  ink: '#243636',
-  muted: '#5d6d69',
-  faint: '#5d6d67',
-  line: '#dedfd4',
-  lineStrong: '#bbc8bf',
-  accent: '#215c60',
-  accentHover: '#194b50',
-  accentSoft: '#e3eeeb',
-  accentInk: '#ffffff',
-  field: '#fffdf7',
-  pos: '#1f6f4f',
-  neg: '#8a2b1a',
+  canvas: '#f2f5ef',
+  card: '#fffefa',
+  surface2: '#e9eee5',
+  ink: '#203b37',
+  muted: '#5b6b62',
+  faint: '#5c6d64',
+  line: '#d8e0d5',
+  lineStrong: '#b3c1b6',
+  accent: '#214e47',
+  accentHover: '#183e38',
+  accentSoft: '#e5ede1',
+  accentInk: '#fffefa',
+  field: '#fffefa',
+  pos: '#245b43',
+  neg: '#98503d',
   negSolid: '#8a2b1a',
 };
 
@@ -110,7 +110,7 @@ export const CATEGORY_DARK: CategoryPalette = {
   other: '#d95926',
 };
 
-/** Darkened for the warm canvas, where the dark set washed out against #f7f4ec and #ffffff. */
+/** Darkened for the warm canvas, where the dark set washed out against #f2f5ef and #ffffff. */
 export const CATEGORY_WARM: CategoryPalette = {
   food: '#1e5fa8',
   groceries: '#136b4d',

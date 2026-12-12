@@ -17,7 +17,7 @@ function preferredTheme(): ThemeName {
 function applyTheme(name: ThemeName): void {
   document.documentElement.dataset.theme = name;
   // A chosen theme overrides every OS-scoped theme-color tag, including the iOS address bar.
-  const color = getComputedStyle(document.documentElement).getPropertyValue('--page-bg').trim() || '#151d1e';
+  const color = getComputedStyle(document.documentElement).getPropertyValue('--page-bg').trim() || '#132420';
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
     meta.setAttribute('content', color);
     meta.removeAttribute('media');

@@ -7,6 +7,12 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { ToastProvider } from './components/Toast';
 import { ConfirmProvider } from './components/Confirm';
 import './index.css';
+import './shell.css';
+import './dashboard.css';
+import './calculator.css';
+import './groups.css';
+import './shared.css';
+import './forms.css';
 import { initTheme } from './lib/theme';
 
 // Initialize the app's theme controls after the shell has applied the early palette.

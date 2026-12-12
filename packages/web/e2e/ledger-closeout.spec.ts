@@ -173,6 +173,7 @@ for (const variant of ['older pending save', 'blank item'] as const) {
     await second.goto('/split');
     await expect(amount(second)).toHaveValue('40.00');
     if (variant === 'blank item') {
+      await second.getByText('More options', { exact: true }).click();
       await second.getByRole('button', { name: '+ Add item', exact: true }).click();
       await expect(second.getByLabel('Item 2 amount')).toHaveValue('');
     }

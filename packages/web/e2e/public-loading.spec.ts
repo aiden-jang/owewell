@@ -14,7 +14,9 @@ test('the public calculator works while sign-in is still being checked', async (
     await page.getByRole('button', { name: /Try a \$48 example/ }).click();
     await page.getByLabel('Bill amount').focus();
     await page.getByLabel('Bill amount').blur();
-    await expect(page.getByText('Your share')).toBeVisible();
+    const receipt = page.getByRole('complementary', { name: 'Your split', exact: true });
+    await expect(receipt.getByText('Your share', { exact: true })).toBeVisible();
+    await expect(receipt.getByText('Bill total', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Copy summary' })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Checking sign-in…' })).toBeDisabled();
     release();
@@ -41,7 +43,7 @@ test('a private address waits for its session instead of redirecting to the calc
     await expect(page.getByLabel('Bill amount')).toHaveCount(0);
     await expect(page).toHaveURL('/');
     release();
-    await expect(page.getByRole('button', { name: /^(New|Create your first group)$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^(New group|Create your first group)$/ })).toBeVisible();
     await expect(page).toHaveURL('/');
   } finally {
     release();

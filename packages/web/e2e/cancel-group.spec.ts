@@ -49,7 +49,7 @@ for (const width of [1440, 390]) {
     await expect(row).toBeVisible();
     const position = await row.boundingBox();
     const scroll = await page.evaluate(() => window.scrollY);
-    const open = page.getByRole('button', { name: 'New', exact: true });
+    const open = page.getByRole('button', { name: 'New group', exact: true });
     await open.click();
     const sheet = page.getByRole('dialog', { name: 'New group' });
     const name = sheet.getByRole('textbox', { name: 'Group name' });
@@ -77,7 +77,9 @@ for (const width of [1440, 390]) {
     await page.keyboard.press('Enter');
     await expect(name).toHaveCount(0);
     await expect(open).toBeFocused();
-    await expect(page.getByRole('banner').getByRole('link', { name: /split a bill/i })).toHaveCount(0);
+    const calculator = page.getByRole('banner').getByRole('link', { name: 'Split a bill' });
+    await expect(calculator).toBeVisible();
+    await expect(calculator).toHaveAttribute('href', '/split');
     await expect(page.getByRole('main').getByText(/for a one-off expense/i)).toHaveCount(0);
     await page.getByRole('contentinfo').getByRole('link', { name: 'Bill calculator' }).click();
     await expect(page).toHaveURL(/\/split$/);

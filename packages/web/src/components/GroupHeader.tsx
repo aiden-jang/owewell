@@ -99,7 +99,7 @@ export function GroupHeader({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3">
+      <div className="group-crumb flex items-center justify-between gap-3">
         <Link
           to="/"
           className="tap inline-flex items-center gap-1 text-sm font-medium text-muted transition hover:text-ink"
@@ -109,15 +109,18 @@ export function GroupHeader({
         {groups.length > 1 && groups.some((g) => g.id === groupId) && (
           <SelectField
             wrapperClassName="max-w-[55%]"
-            value={groupId}
+            value=""
             onChange={(e) => {
-              if (e.target.value !== groupId) onSwitchGroup(e.target.value);
+              if (e.target.value && e.target.value !== groupId) onSwitchGroup(e.target.value);
             }}
             aria-label="Switch group"
-            className="truncate rounded-full border border-line bg-field py-1.5 pl-3 text-sm text-muted transition hover:text-ink"
+            className="truncate bg-transparent text-sm text-muted transition hover:text-ink"
           >
+            <option value="" disabled hidden>
+              Switch group
+            </option>
             {groups.map((g) => (
-              <option key={g.id} value={g.id}>
+              <option key={g.id} value={g.id} disabled={g.id === groupId}>
                 {g.name}
               </option>
             ))}
@@ -162,8 +165,8 @@ export function GroupHeader({
           </button>
         </form>
       ) : (
-        <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
-          <h1 className="editorial-title group-title flex min-w-0 flex-1 basis-44 flex-wrap items-center gap-2 font-display text-3xl font-semibold tracking-tight">
+        <div className="group-heading flex flex-wrap items-center justify-between gap-3">
+          <h1 className="editorial-title group-title flex min-w-0 flex-1 basis-32 flex-wrap items-center gap-2 font-display text-3xl font-semibold tracking-tight">
             <span className="min-w-0 max-w-full break-words [overflow-wrap:anywhere]">{groupName}</span>
             {archived && (
               <span className="shrink-0 rounded-full bg-surface2 px-2 py-0.5 text-xs font-medium text-muted">
@@ -171,13 +174,13 @@ export function GroupHeader({
               </span>
             )}
           </h1>
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="group-heading-actions flex shrink-0 items-center gap-1">
             <button
               type="button"
               onClick={onInvite}
               disabled={inviteBusy || (inviteOff && !isOwner)}
               aria-label={inviteOff && isOwner ? 'Create a new invite link' : 'Invite people to this group'}
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 px-3 rounded-full border border-line-strong bg-surface2 text-sm font-medium text-ink transition hover:border-accent hover:text-accent"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 px-3 rounded-xl border border-line-strong bg-card text-sm font-medium text-ink transition hover:border-accent hover:text-accent"
             >
               <Icon name="share" size={15} />
               <span>{inviteOff && isOwner ? 'New link' : 'Invite'}</span>

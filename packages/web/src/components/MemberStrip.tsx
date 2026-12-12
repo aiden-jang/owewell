@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Avatar } from './Avatar';
-import { Icon } from './Icon';
 import type { GroupMember } from '../lib/groups';
 
 /** Past this the stack stops being a glance and starts being a queue. The rest become "+n". */
@@ -9,42 +8,41 @@ const SHOWN = 5;
 export function MemberStrip({
   members,
   onOpen,
-  centered = false,
+  currentUserId,
 }: {
   members: GroupMember[];
   onOpen: () => void;
-  /** Follows the hero, which centres itself once there is no figure to line up on. */
-  centered?: boolean;
+  currentUserId?: string | undefined;
 }): ReactNode {
   const shown = members.slice(0, SHOWN);
   const rest = members.length - shown.length;
-  const label = members.length === 1 ? 'Just you' : `${members.length} people`;
+  const other =
+    members.length === 2 && members.some((m) => m.userId === currentUserId)
+      ? members.find((m) => m.userId !== currentUserId)
+      : null;
+  const label =
+    members.length === 1 ? 'Just you' : other ? `You and ${other.displayName}` : `${members.length} people`;
 
   return (
-    <div className={`mb-4 flex ${centered ? 'justify-center' : ''}`}>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={`${members.length} ${members.length === 1 ? 'member' : 'members'}. Open the member list.`}
-        className="tap group inline-flex items-center gap-2 rounded-full border border-line bg-surface2/50 py-1 pl-1 pr-2.5 transition hover:border-line-strong hover:bg-surface2"
-      >
-        <span className="flex -space-x-1.5">
-          {shown.map((member) => (
-            // ring-card, not ring-surface2: the ring separates the faces from each other, and the
-            // pill it sits on is translucent, so the colour behind them is the hero's.
-            <span key={member.userId} className="rounded-full ring-2 ring-card">
-              <Avatar name={member.displayName} size="xs" />
-            </span>
-          ))}
-          {rest > 0 && (
-            <span className="tnum inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface2 text-2xs font-semibold text-muted ring-2 ring-card">
-              +{rest}
-            </span>
-          )}
-        </span>
-        <span className="text-xs font-medium text-muted transition group-hover:text-ink">{label}</span>
-        <Icon name="chevron-right" size={13} />
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${members.length} ${members.length === 1 ? 'member' : 'members'}. Open the member list.`}
+      className="tap group balance-members"
+    >
+      <span className="flex -space-x-1.5">
+        {shown.map((member) => (
+          <span key={member.userId} className="rounded-full ring-2 ring-card">
+            <Avatar name={member.displayName} size="sm" />
+          </span>
+        ))}
+        {rest > 0 && (
+          <span className="tnum inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface2 text-2xs font-semibold text-muted ring-2 ring-card">
+            +{rest}
+          </span>
+        )}
+      </span>
+      <span className="text-xs font-medium text-muted transition group-hover:text-ink">{label}</span>
+    </button>
   );
 }
