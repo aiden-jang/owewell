@@ -1,0 +1,244 @@
+.settled-recap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 23px;
+  max-width: 1000px;
+  margin: 22px auto;
+  overflow-wrap: anywhere;
+}
+
+.settled-recap:has(button[aria-expanded='true']) {
+  align-items: start;
+}
+
+.settled-recap .keepsake {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--art);
+  color: var(--ink);
+  border-radius: 22px;
+  min-height: 485px;
+  padding: 55px 20px 190px;
+  text-align: center;
+}
+
+.settled-recap .keepsake .art {
+  width: 100%;
+  height: 193px;
+  inset: auto 0 0;
+  background-size: 159% 100%;
+  background-position: 81.36% center;
+  mask-image: linear-gradient(transparent, black 29%);
+}
+
+.settled-recap .stamp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin-bottom: 30px;
+}
+
+.settled-recap .stamp > span {
+  width: 62px;
+  height: 62px;
+  color: var(--inverse);
+  background: var(--accent);
+  border: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .settled-recap .stamp i {
+    position: absolute;
+    width: 3px;
+    height: 9px;
+    border-radius: 2px;
+    background: var(--rust);
+    animation: recap-burst 840ms 280ms ease-out both;
+  }
+  .settled-recap .stamp i:nth-child(3n) {
+    background: var(--moss);
+  }
+  .settled-recap .stamp i:nth-child(2n) {
+    background: var(--gold);
+  }
+}
+
+@keyframes recap-burst {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--ray)) translateY(-22px);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--ray)) translateY(-69px);
+  }
+}
+
+.settled-recap .keepsake .eyeline {
+  color: inherit;
+}
+
+.settled-recap .keepsake .recap-name {
+  max-width: 100%;
+  font: 400 61px/1.1 var(--serif);
+  margin: 8px 0;
+  letter-spacing: -0.048em;
+}
+
+.settled-recap .keepsake h2 {
+  font-size: 25px;
+  margin: 6px 0 10px;
+}
+
+.settled-recap .card.highlights {
+  min-width: 0;
+  padding: 36px;
+}
+
+.settled-recap .facts {
+  margin: 24px 0;
+  border-top: 1px dashed var(--line);
+  padding-top: 12px;
+}
+
+.settled-recap .facts li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(48%);
+  align-items: center;
+  gap: 12px;
+  padding-block: 17px;
+}
+
+.settled-recap .facts li + li {
+  border-top: 1px solid var(--line);
+}
+
+.settled-recap .facts li > span:nth-child(2) {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.settled-recap .facts span b {
+  display: block;
+  color: var(--ink);
+  font-size: 15px;
+  margin-top: 3px;
+}
+
+.settled-recap .facts li > b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.settled-recap .highlights .primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--accent);
+  color: var(--inverse);
+  font-weight: 590;
+  border-radius: 13px;
+  min-height: 48px;
+  width: 100%;
+  padding: 10px;
+}
+
+.settled-recap .primary:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.settled-recap .sharetext {
+  margin-top: 14px;
+  padding: 16px;
+  background: var(--tint);
+  border-radius: 12px;
+  line-height: 1.55;
+}
+.settled-recap .sharetext p {
+  margin-bottom: 14px;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 960px) {
+  .settled-recap {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 700px;
+    gap: 15px;
+  }
+  .settled-recap .card.highlights {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 620px) {
+  .settled-recap {
+    gap: 12px;
+    margin: 0;
+  }
+  .settled-recap .keepsake {
+    padding: 24px 12px 120px;
+    min-height: 0;
+    border-radius: 17px;
+  }
+  .settled-recap .keepsake .art {
+    height: 125px;
+  }
+  .settled-recap .keepsake p {
+    font-size: 12px;
+  }
+  .settled-recap .keepsake .recap-name {
+    font-size: clamp(38px, 11vw, 42px);
+    margin: 4px 0 3px;
+  }
+  .settled-recap .keepsake h2 {
+    font-size: 21px;
+    margin: 5px 0;
+  }
+  .settled-recap .stamp {
+    margin-bottom: 15px;
+  }
+  .settled-recap .stamp > span {
+    width: 44px;
+    height: 44px;
+  }
+  .settled-recap .stamp svg {
+    width: 23px;
+  }
+  .settled-recap .card.highlights {
+    padding: 18px;
+  }
+  .settled-recap .facts {
+    margin: 15px 0;
+    padding-top: 4px;
+  }
+  .settled-recap .facts li {
+    padding-block: 12px;
+  }
+  .settled-recap .facts li > span:nth-child(2) {
+    font-size: 11px;
+  }
+  .settled-recap .facts span b,
+  .settled-recap .facts li > b {
+    font-size: 13px;
+  }
+}
+@media (max-width: 350px) {
+  .settled-recap .card.highlights {
+    padding: 16px 13px;
+  }
+  .settled-recap .facts li {
+    gap: 8px;
+  }
+  .settled-recap .facts span b {
+    font-size: 12px;
+  }
+}

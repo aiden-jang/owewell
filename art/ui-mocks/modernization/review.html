@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Owewell · Modernization review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #e8ece9;
+      color: #213c35;
+      font:
+        13px/1.5 -apple-system,
+        BlinkMacSystemFont,
+        Arial,
+        sans-serif;
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+    header {
+      padding: 24px 30px 18px;
+      background: #f8faf7;
+      border-bottom: 1px solid #cfd8d1;
+    }
+    .topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    h1 {
+      font-size: 22px;
+      letter-spacing: -0.045em;
+      font-weight: 600;
+      margin: 0;
+    }
+    header p {
+      font-size: 12px;
+      color: #61756a;
+      margin: 5px 0 0;
+    }
+    .status {
+      font-size: 11px;
+      color: #61756a;
+      border: 1px solid #c9d6cd;
+      border-radius: 99px;
+      padding: 5px 10px;
+      white-space: nowrap;
+    }
+    .screen-nav {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 19px;
+    }
+    .screen-nav > button {
+      border: 1px solid #d5ded7;
+      padding: 7px 12px;
+      background: transparent;
+      color: #536c5f;
+      border-radius: 8px;
+      font-size: 11px;
+    }
+    .screen-nav > button[aria-pressed='true'] {
+      background: #244f42;
+      color: #fff;
+      border-color: #244f42;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 15px 30px;
+    }
+    .controls {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+    }
+    .toggle {
+      display: flex;
+      border: 1px solid #c8d3cb;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .toggle > button {
+      font-size: 11px;
+      border: 0;
+      background: transparent;
+      color: #526e5e;
+      padding: 7px 12px;
+      min-height: 33px;
+    }
+    .toggle > button[aria-pressed='true'] {
+      background: #f9fcf7;
+      color: #244e40;
+    }
+    .caption {
+      font-size: 12px;
+      color: #5b7365;
+    }
+    .comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      padding: 0 30px 24px;
+    }
+    .panel {
+      min-width: 0;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0 10px;
+      font-size: 12px;
+    }
+    .panel-head > strong {
+      font-weight: 600;
+    }
+    .panel-head > span {
+      color: #617b6a;
+      font-size: 10px;
+    }
+    .stage {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #c7d2c8;
+      border-radius: 10px;
+      background: #f2f5ef;
+      box-shadow: 0 5px 20px #173e2910;
+      margin: auto;
+    }
+    .stage > iframe {
+      display: block;
+      position: absolute;
+      left: 0;
+      top: 0;
+      border: 0;
+      transform-origin: 0 0;
+      background: #f7f4ec;
+    }
+    .review-footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 0 30px 22px;
+      font-size: 11px;
+      color: #5e7667;
+    }
+    .review-footer a {
+      color: #315a44;
+    }
+    .error {
+      background: #fff4e8;
+      padding: 15px;
+      display: none;
+    }
+    .ready-text {
+      font-size: 10px;
+      color: #657c6b;
+    }
+    .intro-note {
+      max-width: 80ch;
+    }
+    .progress {
+      color: #315840;
+    }
+    button:focus-visible,
+    a:focus-visible {
+      outline: 2px solid #285b43;
+      outline-offset: 3px;
+    }
+    .zoom-button {
+      border: 0;
+      background: none;
+      color: #426a50;
+      font-size: 10px;
+      padding: 5px 0;
+    }
+    .frame-footer {
+      display: flex;
+      justify-content: space-between;
+      padding-top: 7px;
+      font-size: 10px;
+      color: #61756a;
+    }
+    .device-phone .comparison {
+      max-width: 1100px;
+      margin: auto;
+    }
+    .device-phone .stage {
+      border-radius: 20px;
+      border-width: 5px;
+      border-color: #d2dbd1;
+    }
+    .device-phone .panel-head {
+      max-width: 400px;
+      margin: auto;
+    }
+    .device-phone .frame-footer {
+      max-width: 400px;
+      margin: auto;
+    }
+    @media (max-width: 700px) {
+      header {
+        padding: 20px;
+      }
+      .toolbar {
+        padding: 15px 20px;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .comparison {
+        padding-inline: 15px;
+        gap: 12px;
+      }
+      .caption {
+        font-size: 11px;
+      }
+      .controls {
+        gap: 6px;
+      }
+      .toggle > button {
+        padding-inline: 9px;
+      }
+      .review-footer {
+        padding-inline: 20px;
+        font-size: 10px;
+      }
+      .status {
+        display: none;
+      }
+      .screen-nav > button {
+        font-size: 10px;
+        padding: 6px 9px;
+      }
+      .panel-head {
+        font-size: 11px;
+      }
+      .frame-footer {
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .comparison {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .toolbar .controls {
+        flex-wrap: wrap;
+      }
+      .review-footer {
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .panel-head > span {
+        display: none;
+      }
+    }
+  </style>
+  <body>
+    <header>
+      <div class="topline">
+        <div>
+          <h1>owewell / a calmer way to settle up</h1>
+          <p class="intro-note">
+            Ten screens, one direction. The current app sits beside a separate proposed mockup, using matching
+            sample data and viewports.
+          </p>
+        </div>
+        <span class="status">Design review · App unchanged</span>
+      </div>
+      <nav class="screen-nav" aria-label="Screens"></nav>
+    </header>
+    <div class="toolbar">
+      <p class="caption" id="screen-note"></p>
+      <div class="controls">
+        <div class="toggle" aria-label="Viewport">
+          <button data-device="desktop">Desktop</button><button data-device="phone">Phone</button>
+        </div>
+        <div class="toggle" aria-label="Theme">
+          <button data-theme="warm">Light</button><button data-theme="dark">Dark</button>
+        </div>
+      </div>
+    </div>
+    <main class="comparison">
+      <section class="panel">
+        <div class="panel-head"><strong>Before</strong><span>Current application components</span></div>
+        <div class="stage" id="before-stage">
+          <iframe id="before" title="Before: current Owewell screen"></iframe>
+        </div>
+        <div class="frame-footer">
+          <span class="ready-text" id="before-state">Opening current screen…</span
+          ><button class="zoom-button" data-open="before">Open separately ↗</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><strong>Proposed after</strong><span>Separate visual mockup</span></div>
+        <div class="stage" id="after-stage">
+          <iframe id="after" title="Proposed after: Owewell modernization"></iframe>
+        </div>
+        <div class="frame-footer">
+          <span class="ready-text">Preview only</span
+          ><button class="zoom-button" data-open="after">Open separately ↗</button>
+        </div>
+      </section>
+    </main>
+    <div class="review-footer">
+      <span>Scroll within either screen to inspect content below the fold.</span
+      ><span class="progress" id="review-count">40 matching comparisons</span>
+    </div>
+    <script>
+      /* REVIEW_PAYLOAD */
+      const settings = { screen: 'dashboard', device: 'desktop', theme: 'warm' };
+      const params = new URLSearchParams(location.hash.slice(1));
+      const choices = {
+        screen: reviewData.screens.map(({ id }) => id),
+        device: ['desktop', 'phone'],
+        theme: ['warm', 'dark'],
+      };
+      for (const [key, values] of Object.entries(choices)) {
+        if (values.includes(params.get(key))) settings[key] = params.get(key);
+      }
+      const frames = { before: document.getElementById('before'), after: document.getElementById('after') };
+      function documentShell(css, content, script = '') {
+        return (
+          '<!doctype html><html lang="en" data-theme="' +
+          settings.theme +
+          '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>' +
+          css +
+          '</style></head><body>' +
+          content +
+          (script ? '<script>' + script.replaceAll('</' + 'script', '<\\/script') + '<' + '/script>' : '') +
+          '</body></html>'
+        );
+      }
+      function resize() {
+        const width = settings.device === 'desktop' ? 1440 : 390;
+        const height = settings.device === 'desktop' ? 900 : 780;
+        for (const name of ['before', 'after']) {
+          const stage = document.getElementById(name + '-stage');
+          const border = 2 * parseFloat(getComputedStyle(stage).borderLeftWidth);
+          const available = stage.parentElement.clientWidth - border;
+          const scale = Math.min(available / width, settings.device === 'phone' ? 1 : 2);
+          stage.style.width = width * scale + border + 'px';
+          stage.style.height = height * scale + border + 'px';
+          frames[name].style.width = width + 'px';
+          frames[name].style.height = height + 'px';
+          frames[name].style.transform = 'scale(' + scale + ')';
+        }
+        document
+          .querySelectorAll('.panel-head > span')
+          .forEach((el) => (el.textContent = settings.device === 'desktop' ? '1440 × 900' : '390 × 780'));
+      }
+      function render() {
+        const chosen =
+          reviewData.screens.find((screen) => screen.id === settings.screen) || reviewData.screens[2];
+        settings.screen = chosen.id;
+        document.getElementById('screen-note').textContent = chosen.note;
+        document.body.className = 'device-' + settings.device;
+        document
+          .querySelectorAll('[data-screen]')
+          .forEach((el) => el.setAttribute('aria-pressed', el.dataset.screen === settings.screen));
+        document
+          .querySelectorAll('[data-device]')
+          .forEach((el) => el.setAttribute('aria-pressed', el.dataset.device === settings.device));
+        document
+          .querySelectorAll('[data-theme]')
+          .forEach((el) => el.setAttribute('aria-pressed', el.dataset.theme === settings.theme));
+        document.getElementById('before-state').textContent = 'Opening current screen…';
+        frames.before.srcdoc = documentShell(
+          reviewData.currentCss,
+          '<div id="root"></div>',
+          'window.reviewScreen=' + JSON.stringify(settings.screen) + ';' + reviewData.currentScript,
+        );
+        frames.after.srcdoc = documentShell(
+          reviewData.proposedCss,
+          reviewData.proposals[settings.screen],
+          `if (innerWidth < 760 && document.querySelector('.has-result')) {
+              window.addEventListener('load', async () => {
+                await document.fonts.ready;
+                const result = document.querySelector('.has-result');
+                window.scrollTo(0, window.scrollY + result.getBoundingClientRect().top - 72);
+              });
+            }
+            document.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>e.preventDefault()));document.querySelector('[data-example]')?.addEventListener('click',()=>parent.postMessage({type:'owewell-example'},'*'));`,
+        );
+        const hash = '#' + new URLSearchParams(settings);
+        try {
+          history.replaceState(null, '', hash);
+        } catch {
+          if (location.protocol === 'file:') location.hash = hash;
+        }
+        resize();
+      }
+      document.querySelector('.screen-nav').innerHTML = reviewData.screens
+        .map((screen) => '<button data-screen="' + screen.id + '">' + screen.title + '</button>')
+        .join('');
+      document.addEventListener('click', (event) => {
+        const target = event.target.closest('button');
+        if (!target) return;
+        if (target.dataset.screen) settings.screen = target.dataset.screen;
+        else if (target.dataset.device) settings.device = target.dataset.device;
+        else if (target.dataset.theme) settings.theme = target.dataset.theme;
+        else if (target.dataset.open) {
+          const url = URL.createObjectURL(
+            new Blob([frames[target.dataset.open].srcdoc], { type: 'text/html' }),
+          );
+          window.open(url, '_blank');
+          return;
+        } else return;
+        render();
+      });
+      window.addEventListener('message', (event) => {
+        if (
+          event.source === frames.before.contentWindow &&
+          event.data?.type === 'owewell-ready' &&
+          event.data.screen === settings.screen
+        )
+          document.getElementById('before-state').textContent =
+            'Current screen ready · Synthetic review data';
+        if (event.source === frames.after.contentWindow && event.data?.type === 'owewell-example') {
+          settings.screen = 'result';
+          render();
+        }
+      });
+      window.addEventListener('resize', resize);
+      render();
+    </script>
+  </body>
+</html>

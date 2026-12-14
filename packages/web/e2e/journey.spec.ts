@@ -119,6 +119,15 @@ test.describe('from an empty account to a balance', () => {
     const balance = page.locator('.balance-hero');
     await expect(balance.getByText("You're owed", { exact: true })).toBeVisible();
     await expect(balance.locator('.group-amount')).toHaveText('$20.00');
+    await page.getByRole('link', { name: 'Spending', exact: true }).click();
+    await expect(page.getByText('Daily spending')).toBeVisible();
+    await page.getByRole('link', { name: 'My activity' }).click();
+    await expect(page.locator('.mineTotal .amount .sr-only')).toHaveText('$40.00');
+    await page.getByRole('button', { name: 'My share', exact: true }).click();
+    await expect(page.locator('.mineTotal .amount .sr-only')).toHaveText('$20.00');
+    await expectNoHorizontalOverflow(page);
+    await page.getByRole('link', { name: `Back to ${groupName}` }).click();
+    await expect(dinner).toBeVisible();
     await openBalances(page);
     const plan = page.locator('.settlement-plan');
     await expect(plan.getByRole('heading', { name: 'Suggested payments', exact: true })).toBeVisible();
@@ -151,8 +160,16 @@ test.describe('from an empty account to a balance', () => {
     await expect(receipt).toContainText('Everyone is settled');
     await expect(balance.getByText('All settled', { exact: true })).toBeVisible();
     const recap = page.locator('.settled-recap');
-    await expect(recap.getByRole('heading', { name: 'The settled tab', exact: true })).toBeVisible();
-    await expect(recap.getByText('Dinner · $40.00', { exact: true })).toBeVisible();
+    await expect(recap.getByRole('heading', { name: 'All settled.', exact: true })).toBeVisible();
+    const largest = recap.getByRole('listitem').filter({ hasText: 'Biggest expense' });
+    await expect(largest.getByText('Dinner', { exact: true })).toBeVisible();
+    await expect(largest.getByText('$40.00', { exact: true })).toBeVisible();
+    await recap.getByRole('button', { name: 'Preview shared recap' }).click();
+    const preview = recap.getByRole('region', { name: 'Recap preview' });
+    await expect(preview).toContainText('$40.00 split across 2 people');
+    await expect(preview).not.toContainText('Your share');
+    await recap.getByRole('button', { name: 'Close preview' }).click();
+    await expect(preview).toBeHidden();
     if (process.env.CAPTURE_DETAILS) {
       const folder = new URL('../../../test-results/visual-review/refinements-oct15/', import.meta.url)
         .pathname;

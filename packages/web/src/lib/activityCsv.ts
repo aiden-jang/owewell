@@ -89,3 +89,17 @@ export function csvFileName(groupName: string, exportedAt: Date): string {
   ].join('-');
   return `${slug || 'owewell'}-activity-${date}.csv`;
 }
+
+export function downloadActivityCsv(groupName: string, csv: string): void {
+  const href = URL.createObjectURL(
+    // BOM keeps names and descriptions with emoji/non-Latin characters intact in desktop Excel.
+    new Blob(['\uFEFF', csv], {
+      type: 'text/csv;charset=utf-8',
+    }),
+  );
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = csvFileName(groupName, new Date());
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(href), 0);
+}

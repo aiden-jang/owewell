@@ -1,7 +1,7 @@
 import { formatMoney as fmt, participantLabels } from '@owewell/shared';
 import { PrintRecap } from '../components/PrintRecap';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { GroupShell, GroupLoadingState } from '../components/GroupShell';
+import { GroupShell, GroupLoadingState, GroupViews } from '../components/GroupShell';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ExpenseEditorSheets } from '../components/ExpenseEditorSheets';
 import { useGroupActions } from '../lib/useGroupActions';
@@ -18,10 +18,11 @@ import { MembersPanel } from '../components/MembersPanel';
 import { ActivityFeed } from '../components/ActivityFeed';
 import { BalanceHero } from '../components/BalanceHero';
 import { WrappedRecap } from '../components/WrappedRecap';
+import { SpendingInsights } from '../components/insights/SpendingInsights';
 import { SpendBreakdown } from '../components/SpendBreakdown';
 import { FrontingInsight } from '../components/FrontingInsight';
 import { GroupHeader } from '../components/GroupHeader';
-import { activityCsv, csvFileName } from '../lib/activityCsv';
+import { activityCsv, downloadActivityCsv } from '../lib/activityCsv';
 import { useToast } from '../components/Toast';
 import { groupsApi, type Balance, type GroupSummary } from '../lib/groups';
 import { useGroupLedger } from '../lib/useGroupLedger';
@@ -60,7 +61,8 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
     pendingCount,
     outboxSync,
   } = ledger;
-  usePageTitle(group?.name ?? 'Opening group');
+  const spending = query.get('view') === 'spending';
+  usePageTitle(group ? (spending ? 'Spending · ' + group.name : group.name) : 'Opening group');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [membersDirty, setMembersDirty] = useState(false);
@@ -103,6 +105,21 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
     return <GroupLoadingState loadFailed={loadFailed} notFound={notFound} onRetry={() => void load()} />;
   }
 
+  if (spending) {
+    return (
+      <GroupShell spendingGroup={group.name}>
+        <PrintRecap ledger={ledger} />
+        <SpendingInsights
+          group={group}
+          balances={balances}
+          expenses={expenses}
+          viewerId={user?.id}
+          pendingCount={pendingCount}
+        />
+      </GroupShell>
+    );
+  }
+
   const ledgerNames = participantLabels(balances);
   const nameOf = (userId: string): string =>
     ledgerNames.get(userId) ?? group.members.find((m) => m.userId === userId)?.displayName ?? 'Someone';
@@ -123,17 +140,7 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
 
   function exportActivity(): void {
     if (!group) return;
-    const href = URL.createObjectURL(
-      // BOM keeps names and descriptions with emoji/non-Latin characters intact in desktop Excel.
-      new Blob(['\uFEFF', activityCsv({ expenses, settlements, balances, nameOf, fmt })], {
-        type: 'text/csv;charset=utf-8',
-      }),
-    );
-    const link = document.createElement('a');
-    link.href = href;
-    link.download = csvFileName(group.name, new Date());
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(href), 0);
+    downloadActivityCsv(group.name, activityCsv({ expenses, settlements, balances, nameOf, fmt }));
     toast.success('Activity exported as a CSV.');
   }
 
@@ -216,17 +223,11 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
         </div>
       </div>
 
-      <nav className="group-views" aria-label="Group views">
-        <Link to={{ search: '' }} aria-current={!showingBalances ? 'page' : undefined}>
-          Activity
-        </Link>
-        <Link to={{ search: '?view=balances' }} aria-current={showingBalances ? 'page' : undefined}>
-          Balances
-        </Link>
-        <button type="button" onClick={() => setMembersOpen(true)}>
-          People <span aria-hidden="true">{group.members.length}</span>
-        </button>
-      </nav>
+      <GroupViews
+        showingBalances={showingBalances}
+        memberCount={group.members.length}
+        onOpenMembers={() => setMembersOpen(true)}
+      />
       <div id="group-activity" className="min-w-0" hidden={showingBalances}>
         <ActivityFeed
           expenses={expenses}
@@ -277,7 +278,9 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
             groupName={group.name}
             recap={groupRecap}
             settlements={settlements}
-            memberCount={group.members.length}
+            memberCount={balances.length}
+            expenses={expenses}
+            viewer={balances.find((b) => b.userId === user?.id)}
           />
         )}
       </div>

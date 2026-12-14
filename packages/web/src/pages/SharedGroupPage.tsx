@@ -12,19 +12,19 @@ import { Avatar } from '../components/Avatar';
 import { BrandMark } from '../components/BrandMark';
 import { Icon } from '../components/Icon';
 import { SharedReceipt } from '../components/SharedReceipt';
-import { SharedSpendBreakdown } from '../components/SharedSpendBreakdown';
+import { SpendingBanner } from '../components/insights/SpendingUI';
 import { useToast } from '../components/Toast';
 import { useAsyncScope } from '../lib/useAsyncScope';
 import { SessionNotice } from '../components/SessionNotice';
 
-function balanceLabel(netCents: number, hasActivity: boolean): { text: string; tone: string } {
-  // With no expenses yet, nobody is settled OR owing — there's just nothing to settle.
-  if (!hasActivity) return { text: '', tone: 'text-muted' };
-  if (netCents === 0) return { text: 'settled up', tone: 'text-muted' };
-  const amount = fmt(Math.abs(netCents));
-  return netCents > 0
-    ? { text: `is owed ${amount}`, tone: 'text-pos' }
-    : { text: `owes ${amount}`, tone: 'text-neg' };
+function balanceLabel(netCents: number, hasActivity: boolean): ReactNode {
+  if (!hasActivity) return null;
+  if (netCents === 0) return <span className="shared-balance">Settled up</span>;
+  return (
+    <span className="shared-balance">
+      {netCents > 0 ? 'Gets back' : 'Owes'} <strong className="tnum">{fmt(Math.abs(netCents))}</strong>
+    </span>
+  );
 }
 
 export function SharedGroupPage(): ReactNode {
@@ -153,7 +153,21 @@ function SharedGroupView({ token }: { token: string | undefined }): ReactNode {
           <Link to="/" className="site-brand">
             <BrandMark /> owewell
           </Link>
-          <span className="ml-auto text-xs text-muted">Shared with you</span>
+          <span className="ml-auto inline-flex items-center gap-2 text-xs text-muted">
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+            >
+              <path d="M2 12C6 3 18 3 22 12 18 21 6 21 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z" />
+            </svg>
+            View only
+          </span>
         </div>
       </header>
 
@@ -162,7 +176,7 @@ function SharedGroupView({ token }: { token: string | undefined }): ReactNode {
           <div aria-busy="true" aria-label="Loading the tab">
             <Skeleton className="h-10 w-44" />
             <Skeleton className="mt-2 h-5 w-32" />
-            <div className="shared-layout mt-6">
+            <div className="mt-6 grid gap-4 lg:grid-cols-2">
               <Skeleton className="h-64 rounded-2xl" />
               <Skeleton className="h-56 rounded-2xl" />
             </div>
@@ -199,104 +213,97 @@ function SharedGroupView({ token }: { token: string | undefined }): ReactNode {
         )}
 
         {status === 'ready' && summary && (
-          <>
-            <div className="shared-heading">
-              <h1>{summary.groupName}</h1>
-              <p className="mt-2.5 text-sm text-muted">
-                {summary.memberCount} {summary.memberCount === 1 ? 'person' : 'people'} · Read-only tab
-              </p>
-              {canJoin && (
-                <a
-                  className={`shared-join items-center gap-2 text-sm font-semibold text-accent ${summary.suggested.length > 3 ? 'mt-3 inline-flex' : 'sr-only focus:not-sr-only focus:inline-flex'}`}
-                  href="#shared-people"
-                >
-                  Find your name to join <Icon name="arrow-up-right" size={15} />
-                </a>
-              )}
-            </div>
-
-            <div className="shared-layout">
+          <div className="spending-view">
+            <SpendingBanner
+              name={summary.groupName}
+              count={summary.memberCount}
+              categories={summary.breakdown.length}
+            />
+            {canJoin && (
+              <a
+                className="shared-join mt-2 inline-flex items-center gap-2 text-sm font-semibold text-accent"
+                href="#shared-people"
+              >
+                Find your name to join <Icon name="arrow-up-right" size={15} />
+              </a>
+            )}
+            <div className="cols shared-layout">
               <SharedReceipt summary={summary} />
-              <div className="min-w-0">
-                <section
-                  id="shared-people"
-                  aria-labelledby="shared-people-heading"
-                  tabIndex={-1}
-                  className="shared-people"
-                >
-                  <h2 id="shared-people-heading">{canJoin ? 'Find your name' : 'Members'}</h2>
-                  {canJoin && (
-                    <>
-                      <p className="shared-intro">
-                        Choose your name to connect this spot and its balances to your account.
-                      </p>
-                      <SessionNotice />
-                    </>
-                  )}
-                  {expiredSeat && (
-                    <p role="status" className="mt-3 text-sm text-muted">
-                      Your sign-in expired.{' '}
-                      <button
-                        type="button"
-                        onClick={() => signInForSeat(expiredSeat)}
-                        className="tap font-medium text-accent underline underline-offset-4"
+              <section
+                id="shared-people"
+                aria-labelledby="shared-people-heading"
+                tabIndex={-1}
+                className="card shared-people"
+              >
+                <h2 id="shared-people-heading">{canJoin ? 'Find your name' : 'Balances'}</h2>
+                {canJoin && (
+                  <>
+                    <p className="shared-intro">
+                      Choose your name to connect this spot and its balances to your account.
+                    </p>
+                    <SessionNotice />
+                  </>
+                )}
+                {expiredSeat && (
+                  <p role="status" className="mt-3 text-sm text-muted">
+                    Your sign-in expired.{' '}
+                    <button
+                      type="button"
+                      onClick={() => signInForSeat(expiredSeat)}
+                      className="tap font-medium text-accent underline underline-offset-4"
+                    >
+                      Sign in again to claim your spot
+                    </button>
+                  </p>
+                )}
+                {requestedSeat && user && canJoin && (
+                  <p className="mt-3 text-sm text-muted" role="status">
+                    Review the names and balances, then choose your spot to join this group.
+                  </p>
+                )}
+                <ul className="shared-roster">
+                  {summary.members.map((m) => {
+                    const name = labels.get(m.userId) ?? m.displayName;
+                    const label = balanceLabel(
+                      m.netCents,
+                      summary.totalSpentCents > 0 || summary.totalSettledCents > 0,
+                    );
+                    const claimable = m.isPlaceholder && !m.former && canJoin;
+                    return (
+                      <li
+                        key={m.userId}
+                        className={`shared-person ${
+                          requestedSeat === m.userId && claimable ? 'outline outline-accent' : ''
+                        }`}
                       >
-                        Sign in again to claim your spot
-                      </button>
-                    </p>
-                  )}
-                  {requestedSeat && user && canJoin && (
-                    <p className="mt-3 text-sm text-muted" role="status">
-                      Review the names and balances, then choose your spot to join this group.
-                    </p>
-                  )}
-                  <ul className="shared-roster">
-                    {summary.members.map((m) => {
-                      const name = labels.get(m.userId) ?? m.displayName;
-                      const label = balanceLabel(
-                        m.netCents,
-                        summary.totalSpentCents > 0 || summary.totalSettledCents > 0,
-                      );
-                      const claimable = m.isPlaceholder && !m.former && canJoin;
-                      return (
-                        <li
-                          key={m.userId}
-                          className={`shared-person ${
-                            requestedSeat === m.userId && claimable ? 'outline outline-accent' : ''
-                          }`}
-                        >
-                          <span className="shared-person-info">
-                            <Avatar name={m.displayName} />
-                            <span className="flex min-w-0 flex-1 flex-col gap-1">
-                              <span className="text-sm font-medium">{name}</span>
-                              {label.text && (
-                                <span className={`tnum text-xs font-medium ${label.tone}`}>{label.text}</span>
-                              )}
-                            </span>
+                        <span className="shared-person-info">
+                          <Avatar name={m.displayName} />
+                          <span className="min-w-0 font-medium">
+                            <span>{name}</span>
+                            {m.former && <span className="block text-xs text-muted">Former member</span>}
+                            {m.isPlaceholder && !m.former && !claimable && (
+                              <span className="block text-xs text-muted">Unclaimed</span>
+                            )}
                           </span>
-                          {claimable ? (
-                            <button
-                              type="button"
-                              onClick={() => void claimSeat(m.userId)}
-                              disabled={claiming !== null || loading || sessionError}
-                              aria-label={
-                                claiming === m.userId ? `Claiming ${name}’s spot` : `This is me (${name})`
-                              }
-                              className="shared-claim transition hover:bg-accent-soft disabled:opacity-60"
-                            >
-                              {claiming === m.userId ? 'Claiming…' : 'This is me'}
-                            </button>
-                          ) : (
-                            <span className="text-xs text-muted">
-                              {m.former ? 'Former member' : m.isPlaceholder ? 'Unclaimed' : 'Member'}
-                            </span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-
+                        </span>
+                        {label}
+                        {claimable && (
+                          <button
+                            type="button"
+                            onClick={() => void claimSeat(m.userId)}
+                            disabled={claiming !== null || loading || sessionError}
+                            aria-label={
+                              claiming === m.userId ? `Claiming ${name}’s spot` : `This is me (${name})`
+                            }
+                            className="shared-claim transition hover:bg-accent-soft disabled:opacity-60"
+                          >
+                            {claiming === m.userId ? 'Claiming…' : 'This is me'}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
                 {viewerIsMember ? (
                   <button
                     type="button"
@@ -313,10 +320,9 @@ function SharedGroupView({ token }: { token: string | undefined }): ReactNode {
                 ) : (
                   <p className="shared-note">Viewing only. Ask a member to add you to edit this group.</p>
                 )}
-                <SharedSpendBreakdown breakdown={summary.breakdown} total={summary.totalSpentCents} />
-              </div>
+              </section>
             </div>
-          </>
+          </div>
         )}
       </main>
     </div>

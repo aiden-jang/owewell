@@ -1,225 +1,190 @@
 .shared-page {
   flex: 1;
   min-width: 0;
-  width: min(1080px, 100% - 64px);
+  width: min(1120px, 100% - 80px);
   margin-inline: auto;
-  padding-block: 44px 64px;
+  padding-block: 28px 60px;
   overflow-wrap: anywhere;
 }
 
-.shared-heading {
-  margin-bottom: 32px;
-}
-
-.shared-heading h1 {
-  font: 400 3.625rem/1.08 var(--font-serif);
-  letter-spacing: -0.03em;
-}
-
 .shared-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 350px) minmax(0, 1fr);
-  gap: clamp(30px, 5vw, 58px);
-  align-items: start;
+  margin-top: 23px;
+  grid-template-rows: auto 1fr;
 }
 
-.shared-summary {
-  --shared-amount-size: 3.5625rem;
-  container-type: inline-size;
-  position: relative;
-  background: var(--color-card);
-  border: 1px solid var(--color-line);
-  border-radius: 18px;
-  padding: 29px;
+.shared-breakdown {
+  grid-column: 2;
+  grid-row: 1 / 3;
 }
 
-.shared-summary > .receipt-face {
-  position: absolute;
-  top: 24px;
-  right: 25px;
-  width: 28px;
-  height: 34px;
-  color: var(--color-accent);
+.shared-page .shared-summary h2 {
+  font: inherit;
+  letter-spacing: inherit;
 }
 
-.shared-summary h2:first-child {
-  padding-inline-end: 40px;
+.shared-spend .headrow,
+.shared-summary .measure {
+  flex-wrap: wrap;
 }
 
-.shared-amount {
-  font-size: var(--shared-amount-size);
-  font-weight: 500;
-  margin: 15px 0 13px;
-  line-height: 1.1;
+.shared-summary .avg + .avg {
+  margin-top: 6px;
 }
 
-.shared-amount .tnum {
-  letter-spacing: -0.06em;
+.shared-spend + .shared-payments {
+  margin-top: 15px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
 
-.shared-totals {
-  margin-bottom: 24px;
-  padding-bottom: 24px;
-  border-bottom: 1px dashed var(--color-line-strong);
-  color: var(--color-muted);
-  font-size: 0.75rem;
-}
-
-.shared-totals > div,
+.shared-payments summary,
 .shared-transfer,
 .shared-category {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 4px 10px;
+  flex-wrap: wrap;
 }
 
-.shared-totals > div + div {
-  margin-top: 8px;
+.shared-payments summary {
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 550;
+  list-style: none;
 }
 
-.shared-totals dd,
-.shared-transfer strong,
-.shared-category strong {
-  margin-left: auto;
-  text-align: right;
+.shared-payments summary::-webkit-details-marker {
+  display: none;
+}
+
+.shared-payments[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.shared-transfer,
+.shared-category {
+  font-size: 0.8125rem;
 }
 
 .shared-transfer {
-  font-size: 0.875rem;
-  margin-top: 17px;
+  padding-block: 12px;
+  color: var(--muted);
 }
 
-.shared-transfer strong {
-  font-size: 1.25rem;
-  font-weight: 500;
-  letter-spacing: -0.04em;
+.shared-transfer strong,
+.shared-category strong {
+  color: var(--ink);
+  margin-left: auto;
 }
 
 .shared-people {
   scroll-margin-top: 6rem;
 }
 
-.shared-people h2 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: -0.035em;
+.shared-intro,
+.shared-note {
+  color: var(--muted);
+  font-size: 0.875rem;
+  margin-top: 9px;
 }
 
-.shared-intro {
-  font-size: 0.875rem;
-  max-width: 44ch;
-  margin-top: 9px;
-  color: var(--color-muted);
+.shared-note {
+  margin-top: 16px;
+  font-size: 0.75rem;
 }
 
 .shared-roster {
-  margin-top: 25px;
-  border-bottom: 1px solid var(--color-line);
+  margin-top: 12px;
 }
 
 .shared-person,
-.shared-person-info {
+.shared-person-info,
+.shared-balance {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
+  min-width: 0;
 }
 
 .shared-person {
   flex-wrap: wrap;
-  border-top: 1px solid var(--color-line);
-  min-height: 87px;
   padding-block: 12px;
 }
 
-.shared-person-info {
-  flex: 1 1 9rem;
-  min-width: 0;
+.shared-person + .shared-person,
+.shared-transfer + .shared-transfer {
+  border-top: 1px solid var(--line);
 }
 
-.shared-person > :last-child {
+.shared-person-info {
+  flex: 1 1 7rem;
+}
+
+.shared-balance {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  flex-wrap: wrap;
+  justify-content: end;
   margin-left: auto;
 }
 
-.shared-claim {
+.shared-balance strong {
+  color: var(--ink);
+  text-align: right;
+  font-size: 0.875rem;
+  min-width: 70px;
+}
+
+.shared-page .shared-claim {
   padding: 9px 13px;
   min-height: 44px;
+  margin-left: auto;
   font-size: 0.8125rem;
   font-weight: 600;
   border: 1px solid var(--color-line-strong);
   border-radius: 12px;
 }
 
-.shared-note {
-  margin-top: 16px;
-  font-size: 0.75rem;
-  color: var(--color-muted);
-}
-
-.shared-spend {
-  container-type: inline-size;
-  margin-top: 39px;
-}
-
-.shared-category {
-  font-size: 0.8125rem;
-}
-
-.shared-spend li > div > .tnum:last-child {
-  width: auto;
-  max-width: 45%;
-}
-
-@container (max-width: 28rem) {
-  .shared-spend > div:has(svg[role='img']) {
-    flex-direction: column;
+@media (max-width: 960px) {
+  .shared-breakdown {
+    grid-column: auto;
+    grid-row: auto;
   }
-}
 
-@media (max-width: 760px) {
   .shared-page {
-    width: calc(100% - 40px);
-    padding-block: 30px 42px;
-  }
-
-  .shared-heading {
-    margin-bottom: 25px;
-  }
-
-  .shared-heading h1 {
-    font-size: 2.6875rem;
+    width: min(700px, 100% - 36px);
+    padding-block: 18px 42px;
   }
 
   .shared-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 27px;
+    grid-template-rows: auto;
+    margin-top: 16px;
+  }
+}
+
+@media (max-width: 620px) {
+  .shared-page {
+    width: calc(100% - 28px);
+    padding-top: 14px;
   }
 
-  .shared-summary {
-    --shared-amount-size: 3.25rem;
-    padding: 23px;
-    border-radius: 16px;
-  }
-
-  .shared-people h2 {
-    font-size: 1.1875rem;
-  }
-
-  .shared-roster {
-    margin-top: 18px;
+  .shared-layout {
+    margin-top: 12px;
   }
 
   .shared-person,
-  .shared-person-info {
-    gap: 10px;
+  .shared-person-info,
+  .shared-balance {
+    gap: 9px;
   }
 
-  .shared-person {
-    min-height: 80px;
+  .shared-person,
+  .shared-balance strong {
+    font-size: 0.8125rem;
   }
 
-  .shared-spend {
-    margin-top: 28px;
+  .shared-balance {
+    font-size: 0.75rem;
   }
 }

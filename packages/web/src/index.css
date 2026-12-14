@@ -928,27 +928,6 @@ h1.editorial-title {
   border-bottom: 1px solid var(--color-accent);
 }
 
-.recap-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding-block: 10px;
-  font-size: 14px;
-}
-
-.recap-line dt {
-  color: var(--color-muted);
-}
-
-.recap-line dd {
-  max-width: 65%;
-  text-align: right;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
 @media (min-width: 700px) {
   .group-primary.btn-gradient {
     flex: none;

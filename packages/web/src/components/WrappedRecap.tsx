@@ -1,98 +1,157 @@
+import type { Balance, Expense } from '@owewell/core';
 import { formatMoney as fmt } from '@owewell/shared';
-import { type ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import type { GroupRecap } from '../lib/groupRecap';
+import type { Settlement } from '../lib/settlements';
+import { spendingDateRange } from '../lib/spendingInsights';
+import { useShareAction } from '../lib/useShareAction';
+import { Avatar } from './Avatar';
 import { Icon } from './Icon';
 import { SettledMark } from './SettledMark';
 import { useToast } from './Toast';
-import { useShareAction } from '../lib/useShareAction';
-import type { GroupRecap } from '../lib/groupRecap';
-import type { Settlement } from '../lib/settlements';
+import { SpendingAmount, SpendingArt, SpendingTag } from './insights/SpendingUI';
+
+interface RecapProps {
+  groupName: string;
+  recap: GroupRecap;
+  expenses: Expense[];
+  settlements: Settlement[];
+  memberCount: number;
+  viewer?: Balance | undefined;
+}
+
+function ShareRecap({ groupName, text }: { groupName: string; text: string }): ReactNode {
+  const toast = useToast();
+  const { status, share } = useShareAction(toast.error);
+  const [preview, setPreview] = useState(false);
+  const id = useId();
+  return (
+    <>
+      <button
+        type="button"
+        className="primary"
+        aria-expanded={preview}
+        aria-controls={id}
+        onClick={() => setPreview(!preview)}
+      >
+        <Icon name={preview ? 'x' : 'share'} size={17} />
+        {preview ? 'Close preview' : 'Preview shared recap'}
+      </button>
+      <section className="sharetext" id={id} aria-label="Recap preview" hidden={!preview}>
+        {preview && (
+          <>
+            <p>{text}</p>
+            <button
+              type="button"
+              className="primary"
+              disabled={status !== null}
+              onClick={() =>
+                void share({
+                  title: `${groupName} is settled`,
+                  text,
+                  failureMessage: 'Could not share the settled recap.',
+                })
+              }
+            >
+              <Icon name="share" size={17} />
+              <span aria-live="polite">
+                {status === 'sharing'
+                  ? 'Opening…'
+                  : status === 'shared'
+                    ? 'Recap shared'
+                    : status === 'copied'
+                      ? 'Recap copied'
+                      : 'Share recap'}
+              </span>
+            </button>
+          </>
+        )}
+      </section>
+    </>
+  );
+}
 
 export function WrappedRecap({
   groupName,
   recap,
+  expenses,
   settlements,
   memberCount,
-}: {
-  groupName: string;
-  recap: GroupRecap;
-  settlements: Settlement[];
-  memberCount: number;
-}): ReactNode {
-  const toast = useToast();
-  const { status: recapShareStatus, share } = useShareAction(toast.error);
-
-  // The final payment is a natural handoff point: someone usually wants to tell the group that
-  // nothing is hanging over them anymore. Keep the recap factual and compact so it is useful in a
-  // group chat without exposing the individual balance history again.
-  function shareSettledRecap(): void {
-    const paymentLabel = settlements.length === 1 ? 'payment' : 'payments';
-    const highlights = [
-      recap.topCategory
-        ? `Top category: ${recap.topCategory.emoji} ${recap.topCategory.label} (${fmt(recap.topCategory.amountCents)})`
-        : null,
-      recap.largest
-        ? `Biggest expense: ${recap.largest.description} (${fmt(recap.largest.amountCents)})`
-        : null,
-      recap.daysOpen ? `Tab open for ${recap.daysOpen} ${recap.daysOpen === 1 ? 'day' : 'days'}` : null,
-    ]
-      .filter(Boolean)
-      .join('\n');
-    void share({
-      title: `${groupName} is settled`,
-      text: `${groupName} is all settled \u2713\n${fmt(recap.totalCents)} split across ${memberCount} people\n${settlements.length} ${paymentLabel} recorded${highlights ? `\n\n${highlights}` : ''}`,
-      failureMessage: 'Could not share the settled recap.',
-    });
-  }
+  viewer,
+}: RecapProps): ReactNode {
+  const { totalCents, largest, topCategory, mostFrequent, daysOpen } = recap;
+  const people = `${memberCount} ${memberCount === 1 ? 'person' : 'people'}`;
+  const days = `${daysOpen} ${daysOpen === 1 ? 'day' : 'days'}`;
+  const counts = `${expenses.length} ${expenses.length === 1 ? 'expense' : 'expenses'} · ${settlements.length} ${settlements.length === 1 ? 'payment' : 'payments'} recorded`;
+  const text = [
+    `${groupName} is all settled ✓`,
+    `${fmt(totalCents)} split across ${people}`,
+    counts,
+    topCategory &&
+      `Top category · ${topCategory.emoji} ${topCategory.label} (${fmt(topCategory.amountCents)})`,
+    largest && `Biggest expense · ${largest.description} (${fmt(largest.amountCents)})`,
+    daysOpen && `Tab open for ${days}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   return (
-    <section className="settled-recap">
-      <SettledMark />
-      <h2 className="editorial-title text-4xl">The settled tab</h2>
-      <p className="mt-1 text-sm text-muted [overflow-wrap:anywhere]">
-        {groupName} · {memberCount} {memberCount === 1 ? 'person' : 'people'}
-      </p>
-      <dl className="mt-5 divide-y divide-line border-y border-line">
-        <div className="recap-line">
-          <dt>Total spent</dt>
-          <dd>{fmt(recap.totalCents)}</dd>
+    <section className="settled-recap spending-view" aria-label="The settled tab">
+      <div className="keepsake">
+        <SpendingArt />
+        <div className="stamp" aria-hidden="true">
+          <SettledMark />
+          {Array.from({ length: 9 }, (_, i) => (
+            <i key={i} style={{ '--ray': `${40 * i}deg` } as CSSProperties} />
+          ))}
         </div>
-        {recap.largest && (
-          <div className="recap-line">
-            <dt>Biggest expense</dt>
-            <dd>
-              {recap.largest.description} · {fmt(recap.largest.amountCents)}
-            </dd>
-          </div>
-        )}
-        {recap.topCategory && (
-          <div className="recap-line">
-            <dt>Top category</dt>
-            <dd>{recap.topCategory.label}</dd>
-          </div>
-        )}
-        <div className="recap-line">
-          <dt>Tab open</dt>
-          <dd>
-            {recap.daysOpen} {recap.daysOpen === 1 ? 'day' : 'days'}
-          </dd>
+        <p className="eyeline">{spendingDateRange(expenses)}</p>
+        <p className="recap-name">{groupName}</p>
+        <h2>All settled.</h2>
+        <p>
+          {people}
+          {daysOpen > 0 && `, ${days}`}, nothing left to pay.
+        </p>
+      </div>
+      <div className="card highlights">
+        <div className="measure">
+          Total spent <span>{people}</span>
         </div>
-      </dl>
-
-      <button
-        type="button"
-        onClick={shareSettledRecap}
-        disabled={recapShareStatus !== null}
-        className="group-primary group-secondary w-full disabled:cursor-default disabled:opacity-70"
-      >
-        <Icon name="share" size={14} />
-        {recapShareStatus === 'sharing'
-          ? 'Opening…'
-          : recapShareStatus === 'shared'
-            ? 'Recap shared'
-            : recapShareStatus === 'copied'
-              ? 'Recap copied'
-              : 'Share recap'}
-      </button>
+        <SpendingAmount cents={totalCents} />
+        <p className="avg">{counts}</p>
+        <ul className="facts">
+          {largest && (
+            <li>
+              <SpendingTag category={largest.category} />
+              <span>
+                Biggest expense<b>{largest.description}</b>
+              </span>
+              <b>{fmt(largest.amountCents)}</b>
+            </li>
+          )}
+          {mostFrequent && (
+            <li>
+              <SpendingTag category={mostFrequent.key} />
+              <span>
+                Most frequent<b>{mostFrequent.label}</b>
+              </span>
+              <b>
+                {mostFrequent.count} {mostFrequent.count === 1 ? 'expense' : 'expenses'}
+              </b>
+            </li>
+          )}
+          {viewer && (
+            <li>
+              <Avatar name={viewer.displayName} />
+              <span>
+                Your share<b>{viewer.displayName}</b>
+              </span>
+              <b>{fmt(viewer.owedCents)}</b>
+            </li>
+          )}
+        </ul>
+        <ShareRecap key={text} groupName={groupName} text={text} />
+      </div>
     </section>
   );
 }

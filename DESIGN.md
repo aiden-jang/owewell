@@ -13,6 +13,12 @@ and the settled recap. People opens the roster. A new group opens directly with 
 primary action and still allows a solo expense. Once there are people to invite, the group exposes
 a read-only link and explains how a named member joins.
 
+Spending opens the confirmed ledger by day, category or payer. My activity separates
+the viewer’s contributions from their own shares and shows recorded payments in the
+remaining balance. The group name in the header returns to Activity. Guests see
+category totals and balances without access to individual receipts. The settled recap
+shows the viewer’s share privately and previews the exact text before sharing.
+
 The public calculator starts with the amount, followed by people and the payer. More options
 holds tips and separate payers. Each bill row has its own details and split options.
 Wide screens place the result beside the input.

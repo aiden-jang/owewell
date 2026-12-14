@@ -5,10 +5,16 @@ import { EmptyState } from './EmptyState';
 import { Icon } from './Icon';
 import { Skeleton, SkeletonPanel } from './Skeleton';
 
-export function GroupShell({ children }: { children: ReactNode }): ReactNode {
+export function GroupShell({
+  children,
+  spendingGroup,
+}: {
+  children: ReactNode;
+  spendingGroup?: string;
+}): ReactNode {
   return (
     <div className="flex-1">
-      <AppHeader />
+      <AppHeader spendingGroup={spendingGroup} />
       <main
         id="main"
         tabIndex={-1}
@@ -92,5 +98,30 @@ export function GroupLoadingState({
         </div>
       </div>
     </GroupShell>
+  );
+}
+
+export function GroupViews({
+  showingBalances,
+  memberCount,
+  onOpenMembers,
+}: {
+  showingBalances: boolean;
+  memberCount: number;
+  onOpenMembers: () => void;
+}): ReactNode {
+  return (
+    <nav className="group-views" aria-label="Group views">
+      <Link to={{ search: '' }} aria-current={!showingBalances ? 'page' : undefined}>
+        Activity
+      </Link>
+      <Link to={{ search: '?view=balances' }} aria-current={showingBalances ? 'page' : undefined}>
+        Balances
+      </Link>
+      <Link to={{ search: '?view=spending' }}>Spending</Link>
+      <button type="button" onClick={onOpenMembers}>
+        People <span aria-hidden="true">{memberCount}</span>
+      </button>
+    </nav>
   );
 }

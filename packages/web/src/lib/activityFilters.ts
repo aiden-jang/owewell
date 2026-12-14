@@ -70,3 +70,18 @@ export function spendByCategory(
     .map(([key, cents]) => ({ meta: categoryMeta(key), cents }))
     .sort((a, b) => b.cents - a.cents);
 }
+
+// Who actually paid an expense. For itemized receipts we read the per-item payers
+// (falling back to the expense payer), so a split-tab receipt reads honestly instead
+// of crediting one person.
+export function payerSummary(e: Expense, nameOf: (id: string) => string): string {
+  const payers =
+    e.splitMethod === 'ITEMIZED' && e.items && e.items.length > 0
+      ? [...new Set(e.items.map((i) => i.payerId ?? e.payerId))]
+      : [e.payerId];
+  return payers.length === 1
+    ? nameOf(payers[0]!)
+    : payers.length === 2
+      ? `${nameOf(payers[0]!)} & ${nameOf(payers[1]!)}`
+      : `${payers.length} people`;
+}

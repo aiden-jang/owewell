@@ -135,15 +135,18 @@ describe('loading the tab', () => {
     await open();
     expect(screen.getByLabelText('Loading the tab')).toBeInTheDocument();
     expect(await screen.findByText('Tahoe cabin')).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Spent together' })).toHaveTextContent('$90.00');
+    expect(screen.getByRole('complementary', { name: 'Total spent' })).toHaveTextContent('$90.00');
   });
 
   it('shows a complete receipt and single-category spend without offering a chart switch', async () => {
     await open();
-    const receipt = await screen.findByRole('complementary', { name: 'Spent together' });
-    expect(receipt).toHaveTextContent('Average per person$30.00');
-    expect(receipt).toHaveTextContent('Bob pays Alice');
-    const spending = screen.getByRole('region', { name: 'Spending together' });
+    const receipt = await screen.findByRole('complementary', { name: 'Total spent' });
+    expect(receipt).toHaveTextContent('$30.00 per person on average');
+    const payments = screen.getByText('Suggested payments');
+    expect(payments.closest('details')).not.toHaveAttribute('open');
+    await userEvent.click(payments);
+    expect(screen.getByText('Bob pays Alice')).toBeVisible();
+    const spending = screen.getByRole('region', { name: 'Where it went' });
     expect(spending).toHaveTextContent('Food & Drink');
     expect(spending).toHaveTextContent('$90.00');
     expect(within(spending).queryByRole('button')).not.toBeInTheDocument();
@@ -161,12 +164,23 @@ describe('loading the tab', () => {
     );
     const user = await open();
     const chart = await screen.findByRole('button', { name: /donut/i });
-    chart.focus();
-    await user.keyboard('{Enter}');
     expect(chart).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('img', { name: 'Spending by category' })).toBeVisible();
+    const food = screen.getByRole('button', { name: /Food & Drink/ });
+    food.focus();
+    await user.keyboard('{Enter}');
+    expect(food).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('83% of total')).toBeVisible();
+    expect(sharedSummary).toHaveBeenCalledOnce();
+    expect(claimSeat).not.toHaveBeenCalled();
+    expect(screen.queryByText(/Your share|Recent expenses|Bill total/)).not.toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(food).toHaveAttribute('aria-pressed', 'false');
     await user.click(screen.getByRole('button', { name: /bars/i }));
     expect(screen.getByText('$75.00')).toBeVisible();
+    expect(screen.queryByRole('img', { name: 'Spending by category' })).not.toBeInTheDocument();
+    chart.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('img', { name: 'Spending by category' })).toBeVisible();
   });
 
   it('keeps a new tab free of settlement labels and category charts', async () => {
@@ -181,7 +195,7 @@ describe('loading the tab', () => {
     );
     await open();
     expect(await screen.findByText('No expenses yet.')).toBeVisible();
-    expect(screen.queryByRole('heading', { name: 'Spending together' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Where it went' })).not.toBeInTheDocument();
     expect(roster().queryByText(/settled up/i)).not.toBeInTheDocument();
     expect(within(rowFor('Bob')).getByRole('button', { name: 'This is me (Bob)' })).toBeEnabled();
   });
@@ -204,9 +218,10 @@ describe('loading the tab', () => {
       }),
     );
     await open();
-    const receipt = await screen.findByRole('complementary', { name: 'Spent together' });
+    const receipt = await screen.findByRole('complementary', { name: 'Total spent' });
     expect(receipt).toHaveTextContent('$1,234,567,890.12');
-    expect(receipt).toHaveTextContent(name + ' pays Alice');
+    await userEvent.click(screen.getByText('Suggested payments'));
+    expect(screen.getByText(name + ' pays Alice')).toBeVisible();
     expect(screen.getByRole('heading', { level: 1, name })).toBeVisible();
     const member = rowFor(name);
     expect(member).toHaveTextContent('$617,283,945.06');
@@ -222,8 +237,9 @@ describe('loading the tab', () => {
       }),
     );
     await open();
-    const receipt = await screen.findByRole('complementary', { name: 'Spent together' });
-    expect(receipt).toHaveTextContent('Settled so far$60.00');
+    const receipt = await screen.findByRole('complementary', { name: 'Total spent' });
+    expect(receipt).toHaveTextContent('Settled so far $60.00');
+    expect(screen.queryByText('Suggested payments')).not.toBeInTheDocument();
     expect(receipt).toHaveTextContent('All settled up.');
     expect(within(rowFor('Bob')).getByText(/settled up/i)).toBeVisible();
   });

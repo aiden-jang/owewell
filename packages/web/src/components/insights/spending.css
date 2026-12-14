@@ -1,0 +1,841 @@
+.spending-view {
+  --ink: var(--color-ink);
+  --muted: var(--color-muted);
+  --line: var(--color-line);
+  --card: var(--color-card);
+  --soft: var(--color-accent-soft);
+  --accent: var(--color-accent);
+  --inverse: var(--color-accent-ink);
+  --serif: var(--font-serif);
+  --art: #e4eddf;
+  --rust: #b95e3b;
+  --gold: #d3a654;
+  --pine: #236355;
+  --blue: #7798aa;
+  --moss: #95a862;
+  --tint: #f3f7ef;
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: -0.017em;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  min-width: 0;
+}
+[data-theme='dark'] .spending-view {
+  --art: #203e35;
+  --rust: #f69a73;
+  --gold: #ecc077;
+  --pine: #84c2a1;
+  --blue: #8fbbd1;
+  --moss: #b0c674;
+  --tint: #213d34;
+}
+.spending-bar {
+  flex-wrap: nowrap;
+  column-gap: clamp(12px, 2vw, 32px);
+}
+.spending-bar .site-nav {
+  min-width: 0;
+  flex: 1;
+  gap: 18px;
+}
+.spending-bar .site-nav a:first-child,
+.spending-bar .site-account {
+  flex: none;
+}
+.spending-bar .spending-back {
+  gap: 6px;
+  min-width: 0;
+  color: var(--color-ink);
+}
+.spending-back svg {
+  flex: none;
+}
+.spending-view :is(h2, b, strong) {
+  overflow-wrap: anywhere;
+}
+.spending-view :where(button) {
+  text-align: left;
+  letter-spacing: inherit;
+}
+.spending-view :where(button, a, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.spending-view :where(b, strong) {
+  font-weight: 580;
+}
+.spending-view :where(svg) {
+  flex: none;
+}
+.spending-view
+  :is(
+    .party,
+    .faces,
+    .measure,
+    .measure span,
+    .clear,
+    .subLink,
+    .legend-strip,
+    .days-head,
+    .day-browser,
+    .headrow,
+    .seg,
+    .more,
+    .position,
+    .subhead
+  ) {
+  display: flex;
+  align-items: center;
+}
+.spending-view :is(.headrow, .measure, .position, .subhead, .days-head) {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 9px;
+}
+.spending-view .headrow > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.spending-view .art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 62%;
+  z-index: -1;
+  pointer-events: none;
+  background: url('./spending-day.svg') no-repeat center/100% 100%;
+}
+[data-theme='dark'] .spending-view .art {
+  background-image: url('./spending-night.svg');
+}
+.spending-view .banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--art);
+}
+.spending-view .banner-body {
+  padding: 33px 38px 32px;
+  max-width: 59%;
+}
+.spending-view .banner h1 {
+  font: 400 clamp(50px, 5vw, 72px)/1.1 var(--serif);
+  letter-spacing: -0.048em;
+  margin: 6px 0 18px;
+}
+.spending-view .eyeline {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 490;
+}
+.spending-view .party {
+  gap: 12px;
+  font-weight: 490;
+  flex-wrap: wrap;
+}
+.spending-view .faces > span {
+  border: 2px solid var(--art);
+  width: 32px;
+  height: 32px;
+  font-size: 11px;
+}
+.spending-view .faces > span + span {
+  margin-left: -8px;
+}
+.spending-nav {
+  display: flex;
+  gap: 35px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.spending-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 55px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-weight: 515;
+  font-size: 15px;
+  border-bottom: 2px solid transparent;
+}
+.spending-nav a[aria-current] {
+  color: var(--accent);
+  font-weight: 630;
+  border-color: currentColor;
+}
+.banner + .spending-nav {
+  margin-top: 10px;
+}
+.spending-view .cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 23px;
+  align-items: start;
+}
+.spending-view .card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  min-width: 0;
+  padding: 29px 31px;
+  container-type: inline-size;
+}
+.spending-view .listcard {
+  overflow-wrap: anywhere;
+}
+.spending-view .measure {
+  font-size: 15px;
+  font-weight: 525;
+}
+.spending-view
+  :is(
+    .measure span,
+    .days-head span,
+    .headrow .count,
+    .headrow p,
+    .avg,
+    .days button > span,
+    .clear,
+    .hint,
+    .explain
+  ) {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  font-weight: 430;
+  gap: 6px;
+}
+.spending-view .amount {
+  display: block;
+  font-size: min(65px, 15cqi);
+  line-height: 1.15;
+  font-weight: 475;
+  letter-spacing: -0.073em;
+  margin: 8px 0 4px;
+}
+.spending-view .amount[data-size='medium'] {
+  font-size: min(56px, 12cqi);
+}
+.spending-view .amount[data-size='wide'] {
+  font-size: min(40px, 8.5cqi);
+}
+.spending-view .amount small {
+  font-size: 0.63em;
+  letter-spacing: -0.062em;
+}
+.spending-view :is(.avg, .explain) {
+  font-size: 14px;
+}
+.spending-view .days-head {
+  margin-top: 26px;
+  padding-top: 19px;
+  border-top: 1px solid var(--line);
+  min-height: 47px;
+}
+.spending-view .days-head b {
+  font-size: 15px;
+}
+.spending-view .clear {
+  color: var(--accent);
+  gap: 4px;
+  font-weight: 560;
+  min-height: 36px;
+  margin-block: -6px;
+}
+.spending-view .days {
+  display: flex;
+  gap: 15px;
+  margin: 16px 0 20px;
+}
+.spending-view .days button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: end;
+  gap: 9px;
+  border-radius: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.spending-view .days button b {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+.spending-view .bar-track {
+  width: 85%;
+  height: 108px;
+  display: flex;
+  align-items: end;
+  background: var(--tint);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.spending-view .bar-value {
+  width: 100%;
+  min-height: 3px;
+  background: var(--pine);
+  transform-origin: bottom;
+  animation: spending-grow 0.5s cubic-bezier(0.18, 0.65, 0.2, 1) backwards;
+  border-radius: 8px 8px 0 0;
+}
+.spending-view .days button:nth-child(2) .bar-value {
+  background: color-mix(in srgb, var(--pine) 78%, var(--soft));
+}
+.spending-view .days button:nth-child(3) .bar-value {
+  background: color-mix(in srgb, var(--pine) 66%, var(--soft));
+}
+.spending-view .days button[aria-pressed='true'] .bar-value {
+  background: var(--rust);
+}
+.spending-view .days:has([aria-pressed='true']) button[aria-pressed='false'] .bar-value {
+  opacity: 0.5;
+}
+.spending-view .days button[aria-pressed='true'] > span {
+  color: var(--ink);
+  font-weight: 600;
+}
+.spending-view .subLink {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding: 21px 0 1px;
+  gap: 11px;
+  font-weight: 550;
+  color: var(--accent);
+}
+.spending-view .subLink svg {
+  margin-left: auto;
+}
+.spending-view .legend-strip {
+  width: 52px;
+  height: 10px;
+  border-radius: 4px;
+  gap: 2px;
+  overflow: hidden;
+}
+.spending-view .legend-strip i {
+  height: 100%;
+}
+.spending-view h2 {
+  font-weight: 585;
+  letter-spacing: -0.048em;
+  line-height: 1.18;
+  font-size: 25px;
+}
+.spending-view .headrow {
+  min-height: 35px;
+  margin-bottom: 11px;
+}
+.spending-view .headrow p {
+  margin-top: 6px;
+}
+.spending-view .count {
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: var(--tint);
+}
+.spending-view .entry + .entry,
+.spending-view .byday + .byday {
+  border-top: 1px solid var(--line);
+}
+.spending-view .row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 78px;
+  padding: 9px 0;
+}
+.spending-view .details {
+  min-width: 0;
+  flex: 1;
+}
+.spending-view .details b {
+  display: block;
+  font-size: 15px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.spending-view .details span {
+  font-size: 12.5px;
+  color: var(--muted);
+  display: block;
+  margin-top: 4px;
+}
+.spending-view .row strong,
+.spending-view .pgrid strong {
+  font-variant-numeric: tabular-nums;
+}
+.spending-view .row > svg {
+  color: var(--muted);
+}
+.spending-view .row[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+.spending-view .tag {
+  --cat: var(--pine);
+  display: inline-grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  flex: none;
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--cat) 15%, var(--card));
+  color: color-mix(in srgb, var(--cat) 60%, var(--ink));
+}
+.spending-view .detail {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 13px 15px;
+  border-radius: 10px;
+  background: var(--tint);
+  font-size: 12px;
+  margin: 0 0 12px;
+  color: var(--muted);
+}
+.spending-view .detail b {
+  display: block;
+  color: var(--ink);
+  margin-top: 4px;
+  font-size: 14px;
+}
+.spending-view .more {
+  justify-content: center;
+  gap: 6px;
+  font-weight: 550;
+  border-top: 1px solid var(--line);
+  padding: 18px 0 0;
+  width: 100%;
+  color: var(--accent);
+}
+.spending-view .seg {
+  padding: 3px;
+  background: var(--soft);
+  border-radius: 10px;
+  gap: 2px;
+}
+.spending-view .seg button {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  text-align: center;
+  padding: 9px 14px;
+  font-size: 13px;
+  min-width: 62px;
+  border-radius: 8px;
+  font-weight: 515;
+  color: var(--muted);
+}
+.spending-view .seg button[aria-pressed='true'] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 4px #071f1711;
+}
+.spending-view .explain {
+  margin: 16px 0 23px;
+}
+.spending-view .explain strong {
+  color: var(--accent);
+}
+.people .pgrid {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 25% 25%;
+  gap: 7px 10px;
+  width: 100%;
+  align-items: center;
+  padding: 14px;
+  border-radius: 12px;
+}
+.spending-view .colheads {
+  font-size: 12px;
+  color: var(--muted);
+  padding-block: 7px;
+}
+.spending-view .colheads span:first-child {
+  grid-column: span 2;
+}
+.spending-view .colheads span:not(:first-child),
+.spending-view .person strong,
+.spending-view .person > span:nth-child(4) {
+  text-align: right;
+}
+.spending-view .person[aria-pressed='true'] {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.spending-view .person > span:first-child {
+  grid-row: span 2;
+}
+.spending-view .person > span:nth-child(4) {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.spending-view .ptrack {
+  grid-column: 2/-1;
+  height: 5px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+.spending-view .ptrack i {
+  display: block;
+  height: 100%;
+  background: var(--pine);
+  border-radius: inherit;
+  animation: spending-extend 0.5s ease-out backwards;
+  transform-origin: left;
+}
+.spending-view .person[aria-pressed='true'] i {
+  background: var(--rust);
+}
+.spending-view .hint {
+  margin: 17px 0 0;
+  font-size: 13px;
+}
+.spending-view .mine .seg {
+  margin-top: 20px;
+}
+.spending-view .mine .seg button {
+  font-size: 14px;
+  padding-block: 12px;
+}
+.spending-view .mineTotal {
+  padding: 18px 0 25px;
+}
+.spending-view .mineTotal p {
+  color: var(--muted);
+}
+.spending-view .position {
+  border-top: 1px solid var(--line);
+  padding-top: 21px;
+  font-size: 16px;
+}
+.spending-view .position strong {
+  font-size: 21px;
+  font-weight: 550;
+  letter-spacing: -0.044em;
+}
+.spending-view .mine .hint {
+  margin-top: 3px;
+}
+.spending-view .subhead {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.spending-view .byday + .byday {
+  padding-top: 20px;
+  margin-top: 6px;
+}
+.spending-view .byday .row {
+  min-height: 72px;
+}
+.spending-view .byday .entry {
+  border: 0;
+}
+.spending-view .byday .details span {
+  margin-top: 3px;
+}
+
+.spending-view .row strong {
+  max-width: 44%;
+  text-align: right;
+}
+.spending-view .rows {
+  min-width: 0;
+}
+.spending-view .person > b {
+  min-width: 0;
+}
+.spending-view .person > span:first-child {
+  justify-self: center;
+}
+.spending-view .seg button {
+  min-height: 40px;
+}
+.spending-view .days button b {
+  margin-top: auto;
+  max-width: 100%;
+}
+.spending-view .days .bar-track {
+  flex: none;
+  max-width: 132px;
+}
+.spending-view .day-browser {
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.spending-view .day-browser button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.spending-view .day-browser button:disabled {
+  opacity: 0.4;
+}
+.spending-view .more {
+  min-height: 44px;
+}
+@keyframes spending-extend {
+  from {
+    transform: scaleX(0.02);
+  }
+}
+@keyframes spending-grow {
+  from {
+    transform: scaleY(0.03);
+  }
+}
+@media (hover: hover) {
+  .spending-view :is(.row, .person, .days button):hover {
+    background: var(--tint);
+  }
+  .spending-view :is(.more, .subLink):hover {
+    text-decoration: underline;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spending-view .bar-value,
+  .spending-view .ptrack i {
+    animation: none;
+  }
+}
+@media (max-width: 960px) {
+  .spending-view .banner-body {
+    padding: 23px 25px;
+  }
+  .spending-view .card {
+    padding: 22px;
+  }
+  .spending-view .cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+  .spending-view .amount {
+    font-size: min(52px, 15cqi);
+  }
+  .spending-view .bar-track {
+    height: 92px;
+  }
+  .spending-nav {
+    justify-content: space-between;
+    gap: 10px;
+  }
+}
+@media (max-width: 620px) {
+  .group-workspace .group-views {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .group-workspace .group-views :is(a, button) {
+    font-size: clamp(11px, 3.3vw, 13px);
+    gap: 4px;
+  }
+  .spending-view .banner,
+  .spending-view .card {
+    border-radius: 17px;
+  }
+  .spending-view .banner-body {
+    padding: 18px 0 18px 17px;
+    max-width: 58%;
+  }
+  .spending-view .banner .art {
+    width: 85%;
+    right: -9%;
+    mask-image: linear-gradient(to right, transparent 25%, #0003 35%, #000 53%);
+  }
+  .spending-view .banner h1 {
+    font-size: clamp(31px, 9.75vw, 48px);
+    margin: 3px 0 16px;
+    letter-spacing: -0.044em;
+  }
+  .spending-view :is(.eyeline, .party) {
+    font-size: 11.5px;
+  }
+  .spending-view .party {
+    gap: 8px;
+  }
+  .spending-view .faces > span {
+    width: 24px;
+    height: 24px;
+    font-size: 9px;
+  }
+  .spending-view .faces > span + span {
+    margin-left: -7px;
+  }
+  .spending-nav {
+    margin: -7px 0 13px;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .spending-nav a {
+    min-height: 45px;
+    font-size: clamp(11px, 3.22vw, 14px);
+    letter-spacing: -0.026em;
+  }
+  .banner + .spending-nav {
+    margin-top: 6px;
+  }
+  .spending-view .cols {
+    gap: 12px;
+  }
+  .spending-view .card {
+    padding: 19px 18px;
+  }
+  .spending-view :is(.measure, .days-head b) {
+    font-size: 14px;
+  }
+  .spending-view :is(.measure span, .days-head span, .clear, .headrow p, .avg, .hint, .explain) {
+    font-size: 12px;
+  }
+  .spending-view .amount {
+    font-size: clamp(38px, 14.5cqi, 57px);
+    margin: 4px 0 2px;
+  }
+  .spending-view .days-head {
+    margin-top: 16px;
+    min-height: 35px;
+    padding-top: 13px;
+  }
+  .spending-view .days {
+    margin: 11px 0 13px;
+    gap: 8px;
+  }
+  .spending-view .days button {
+    gap: 6px;
+  }
+  .spending-view .bar-track {
+    height: 74px;
+    max-width: 78px;
+  }
+  .spending-view .days button b {
+    font-size: 12.5px;
+  }
+  .spending-view .days button > span {
+    font-size: 12px;
+  }
+  .spending-view .subLink {
+    font-size: 13px;
+    padding-top: 14px;
+    gap: 9px;
+  }
+  .spending-view .legend-strip {
+    width: 43px;
+    height: 8px;
+  }
+  .spending-view h2 {
+    font-size: 21px;
+  }
+  .spending-view .headrow {
+    min-height: 29px;
+    margin-bottom: 6px;
+  }
+  .spending-view .count {
+    padding: 3px 8px;
+  }
+  .spending-view .row,
+  .spending-view .byday .row {
+    gap: 10px;
+    min-height: 66px;
+  }
+  .spending-view .row strong,
+  .spending-view .details b {
+    font-size: 13px;
+  }
+  .spending-view .details span {
+    font-size: 11px;
+    margin-top: 3px;
+  }
+  .spending-view .tag {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+  }
+  .spending-view .row > svg {
+    width: 13px;
+  }
+  .spending-view .more {
+    font-size: 13px;
+    padding-top: 14px;
+  }
+  .spending-view .seg button {
+    font-size: 12px;
+    padding: 8px 11px;
+    min-width: 48px;
+  }
+  .spending-view .explain {
+    margin: 10px 0 12px;
+  }
+  .spending-view .pgrid {
+    grid-template-columns: 30px minmax(0, 1fr) 24% 24%;
+    gap: 6px 7px;
+    font-size: 13px;
+    padding: 12px 8px;
+  }
+  .spending-view .person > span:first-child {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+  .spending-view .pgrid.colheads {
+    padding-block: 6px;
+    font-size: 11px;
+  }
+  .spending-view .mine .seg {
+    margin-top: 14px;
+  }
+  .spending-view .mine .seg button {
+    font-size: 13px;
+    padding: 10px 7px;
+  }
+  .spending-view .mineTotal {
+    padding: 12px 0 16px;
+  }
+  .spending-view .mineTotal p {
+    font-size: 13px;
+  }
+  .spending-view .position {
+    padding-top: 12px;
+    font-size: 14px;
+  }
+  .spending-view .position strong {
+    font-size: 17px;
+  }
+  .spending-view .subhead {
+    margin-bottom: 3px;
+  }
+}
+@media (max-width: 350px) {
+  .spending-view .card {
+    padding: 16px 13px;
+  }
+  .spending-view .banner-body {
+    padding-left: 14px;
+  }
+  .spending-view .faces > span {
+    height: 21px;
+    width: 21px;
+  }
+  .spending-view :is(.party, .eyeline) {
+    font-size: 10.5px;
+  }
+  .spending-view .row {
+    gap: 7px;
+  }
+  .spending-view :is(.row strong, .pgrid, .details b) {
+    font-size: 12px;
+  }
+  .spending-view .clear {
+    font-size: 11px;
+  }
+  .spending-view .seg button {
+    min-width: 42px;
+  }
+  .spending-view .headrow h2 {
+    font-size: 19px;
+  }
+}

@@ -6,7 +6,7 @@ import type { Settlement } from '../lib/settlements';
 import type { GroupMember } from '../lib/groups';
 import { expenseDay, fullDay } from '../lib/relativeTime';
 import { todayStr } from '../lib/format';
-import { shareOf } from '../lib/activityFilters';
+import { payerSummary, shareOf } from '../lib/activityFilters';
 import { CategoryGlyph } from './CategoryMark';
 import { Icon } from './Icon';
 
@@ -60,21 +60,6 @@ const ActivityRow = memo(function ActivityRow({
 }: RowProps): ReactNode {
   const nameOf = (userId: string): string =>
     members.find((m) => m.userId === userId)?.displayName ?? 'Someone';
-  // Who actually paid an expense. For itemized receipts we read the per-item payers
-  // (falling back to the expense payer), so a split-tab receipt reads honestly instead
-  // of crediting one person.
-  function payerSummary(e: Expense): string {
-    const payers =
-      e.splitMethod === 'ITEMIZED' && e.items && e.items.length > 0
-        ? [...new Set(e.items.map((i) => i.payerId ?? e.payerId))]
-        : [e.payerId];
-    return payers.length === 1
-      ? nameOf(payers[0]!)
-      : payers.length === 2
-        ? `${nameOf(payers[0]!)} & ${nameOf(payers[1]!)}`
-        : `${payers.length} people`;
-  }
-
   const methodLabel = {
     EQUAL: 'Split equally',
     ITEMIZED: 'Itemized',
@@ -105,7 +90,7 @@ const ActivityRow = memo(function ActivityRow({
         <div className="activity-description">
           <span>{item.expense.description}</span>
           <span>
-            {payerSummary(item.expense)} paid · {methodLabel[item.expense.splitMethod]}
+            {payerSummary(item.expense, nameOf)} paid · {methodLabel[item.expense.splitMethod]}
             {item.expense.splits.length < members.length && ` · ${item.expense.splits.length} ways`}
           </span>
           {pendingEdits.has(item.expense.id) && <span>Your change is waiting for signal</span>}
