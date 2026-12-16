@@ -111,7 +111,7 @@ test('the same calculator bill opens its saved group after a stale tab retries',
 
   await save(page).click();
   await expect(page).toHaveURL(/\/groups\//);
-  await expect(page.getByRole('heading', { name: 'Quick split' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quick split', level: 1, exact: true })).toBeVisible();
   const saved = page.url();
 
   await context.setOffline(true);
