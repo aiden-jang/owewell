@@ -17,14 +17,14 @@
     "@owewell/core": "workspace:*",
     "@owewell/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.16",
+    "hono": "^4.13.27",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.4.8",
-    "@cloudflare/workers-types": "^5.20261023.1",
+    "@cloudflare/vitest-plugin": "^1.12.1",
+    "@cloudflare/workers-types": "^5.20261214.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12",
-    "wrangler": "4.153.0"
+    "wrangler": "4.175.0"
   }
 }
