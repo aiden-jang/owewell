@@ -72,9 +72,7 @@ app.all('/api/analytics', (c) => handleAnalytics(c.req.raw, c.env));
 
 app.get('/health', (c) => c.json({ status: 'ok', service: 'owewell' }));
 
-// Who is the caller? Same-origin endpoint the web app polls so the browser never has to
-// talk to the auth service cross-origin. Returns { user: null } when signed out (not 401),
-// since owewell is usable signed-out (quick split). Registered before the auth guard below.
+// Signed-out visitors can still split bills. Keep session discovery before the auth guard.
 api.get('/me', async (c) => {
   const session = await resolveSession(c.req.raw, c.env.AUTH_URL);
   if (session.state === 'unavailable') {
@@ -89,16 +87,7 @@ api.get('/me', async (c) => {
   });
 });
 
-// Public, read-only group summary for a share link. No auth by design: anyone with the token
-// may view (never edit). Registered before the auth guard below. 404 for an unknown token.
-//
-// The only unauthenticated endpoint, so the only one anyone would bother guessing at. Two
-// guards, in cheapest-first order:
-//   1. Reject anything that isn't shaped like a token, before touching the database. A guesser
-//      should not get a free D1 query per attempt.
-//   2. A tighter per-IP limit than the rest of the API (see the middleware above this route).
-//      This is what allows the token to be short: without it the token's length is the entire
-//      defence.
+// Reject malformed public links before querying D1. Valid links grant read-only access.
 api.get(
   '/shared/:token',
   perIp((env) => env.SHARE_LIMITER, 'Too many attempts. Try again shortly.'),
@@ -112,8 +101,7 @@ api.get(
   },
 );
 
-// Everything else under /owewell requires a signed-in user (validated against the shared
-// auth service), resolved to this app's local person.
+// Resolve the signed-in user to a local person before handling private routes.
 api.use('*', async (c, next) => {
   const session = await resolveSession(c.req.raw, c.env.AUTH_URL);
   // 503, not 401. A 401 tells a signed-in caller they are signed out, and the web app answers
@@ -382,11 +370,7 @@ api.get('/groups/:id/ws', async (c) => {
 
 app.onError(handleApiError);
 
-// Everything that isn't the API (/health, /owewell/*) is the web SPA: real files, or the
-// index.html fallback for client routes. run_worker_first routes it all through here.
-// The API lives at /api. `/owewell` is the old prefix, kept working because a browser holding a
-// cached service worker or an old bundle is still calling it. Both point at the same routes, so
-// there is nothing to keep in step. Safe to delete once no client is on the old bundle.
+// Cached clients still use the /owewell alias. Both prefixes share the same handlers.
 app.route('/api', api);
 app.route('/owewell', api);
 

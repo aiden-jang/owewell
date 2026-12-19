@@ -1,6 +1,6 @@
 # Architecture
 
-Current analytics: `analytics/` holds the fixed browser/Worker event contract, bounded
+`analytics/` holds the fixed browser/Worker event contract, bounded
 anonymous ingestion and credential-free transport. See [Analytics](ANALYTICS.md) for
 coverage, privacy and dashboard queries. Private app paths are not traffic dimensions.
 
@@ -55,7 +55,7 @@ use independent caller IPs.
 
 ## Interface
 
-Pages compose focused features. Dashboard cards, group creation and pending split
+Pages compose focused features. Dashboard rows, group creation and pending split
 saving have their own components. Group detail uses a keyed content instance so
 switching groups discards the old group's sheets, filters and payment receipt.
 Shared tabs also key their content by share token. Reads use request-order guards;
@@ -67,6 +67,11 @@ details-to-edit/duplicate handoff. Activity filters stay in the feed while
 The feed renders 50 entries at a time after filtering the complete ledger. Loading more adds
 another 50 rather than mounting the entire history. `PrintRecap` mounts all saved records only
 for native printing or print preview and removes that separate table afterward.
+
+`SpendingInsights` groups saved expenses by day, category or payer. My activity
+separates the viewer’s payments and contributions from their share of expenses.
+Pending changes stay separate from these totals. The settled recap lets members
+preview a summary before sharing it.
 
 `useQuickSplitDraft` owns editable bill state, draft recovery, participant changes
 and generated tips. `computeQuickSplit` uses the shared arithmetic for preview;

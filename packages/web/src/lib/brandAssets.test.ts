@@ -2,17 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/**
- * The committed brand assets, against the palette they claim to be built from.
- *
- * This is the drift that actually happened. The accent moved from a violet-to-cyan gradient to a
- * green, `BrandMark` and `og.svg` were both updated, and `icon.svg` was not — so for weeks every
- * browser tab, home-screen icon and iOS share sheet showed the previous design language while the
- * app itself showed the current one. Nothing failed, because a favicon has no types and no tests.
- *
- * Read off the files rather than rendered: what ships is the committed bytes.
- */
-
+// Check the committed files that browsers and share previews actually load.
 const web = process.cwd();
 const read = (p: string): string => readFileSync(resolve(web, p), 'utf8');
 
@@ -73,11 +63,7 @@ describe('the committed brand assets', () => {
     expect(dark?.toLowerCase()).not.toBe(light?.toLowerCase());
   });
 
-  /*
-   * Named, not inferred. The old mark was these two stops, and a check that only asserts the new
-   * colour is present would still pass on a file that had both — which is what a half-done swap
-   * looks like.
-   */
+  // A partial palette update can leave both old and new colors in an asset.
   it.each(['public/icon.svg', 'public/og.svg'])('%s keeps nothing from the retired gradient', (file) => {
     const svg = read(file).toLowerCase();
     for (const retired of ['#a78bfa', '#22d3ee']) expect(svg).not.toContain(retired);

@@ -11,7 +11,7 @@ pnpm --filter @owewell/web exec playwright install chromium webkit
 pnpm run verify
 ```
 
-CI installs browser system dependencies as well. Verification checks gate parity,
+CI uses a Playwright container with the matching browsers. Verification checks gate parity,
 module size/state, CSS variables, comments, docs, unused code, types, lint,
 formatting, the build, emitted CSS, unit/DOM behavior and real browser tasks.
 Each gate can run independently through its named root script.
@@ -90,10 +90,21 @@ CI keeps verification in one job and deploys the resulting client artifact.
 Dependabot groups routine package updates and GitHub Actions updates separately,
 reducing duplicate full runs for related maintenance changes.
 
+## Manual walkthrough
+
+Use a disposable group and sample amounts. Split a bill with a tip, copy the result
+and reload to check draft recovery. Open a shared tab while signed out and confirm
+that viewing it does not join the group. Claim a named seat, record a partial payment
+and verify the remaining balance. Queue an expense offline, reconnect and confirm
+that it appears exactly once. Switch groups and check that each shows its own data.
+
+On a phone, check keyboard access to sheet actions, browser Back, installed-app
+recovery and spoken feedback for errors and confirmations.
+
 ## Review artifacts
 
 Keep generated screenshot sets, videos, traces and run reports in ignored
 `test-results/` output or a temporary local directory. CI artifacts should expire.
-Commit authored design references and a small curated set of README images only;
-keep runtime and installation assets separate. Earlier audit records remain in Git
-history. Use synthetic data and remove private information from shared evidence.
+Use synthetic data for review. Keep comparison mockups and one-off captures local.
+The install screenshots in `packages/web/public/screenshots/` show the public $48
+example and ship with the app. Refresh them when the calculator layout changes.

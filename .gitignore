@@ -1,27 +1,25 @@
 node_modules/
 dist/
 build/
-*.log
-.env
-.env.local
-.dev.vars
-.DS_Store
 coverage/
 .vite/
-# Vite transpiles the config to one of these when it needs to; it normally deletes it again,
-# but a crash leaves it behind and one got committed once.
 vite.config.ts.timestamp-*
-.wrangler/
-packages/worker/.wrangler/
+*.log
+.DS_Store
 
-# Claude Code: launch.json is committed so the repo says how to run itself; local settings are
-# per-machine permission grants with absolute paths in them.
+# Local credentials, settings and Worker state
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
 .claude/settings.local.json
 
-# Generated browser evidence
+# Local browser evidence and design comparisons
 test-results/
 playwright-report/
-
-# Generated review output; authored references and curated README images stay tracked.
+/art/ui-mocks/
 /docs/ui-qa/
 /docs/ui-review/
