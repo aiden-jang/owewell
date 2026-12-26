@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { GroupSummary } from '../lib/groups';
 
 // Creation and selection are mutually exclusive so neither mode can hide the other's controls.
 export interface DashboardMode {
@@ -21,12 +22,23 @@ export interface DashboardMode {
 
 /** `onCreateToggled` fires whenever the name field opens or closes, which is when the page wants
     anything it was showing about the last attempt cleared. */
-export function useDashboardMode(onCreateToggled: () => void): DashboardMode {
+export function useDashboardMode(
+  onCreateToggled: () => void,
+  visibleGroups: ReadonlyArray<Pick<GroupSummary, 'id' | 'archived'>>,
+  ownerId?: string,
+): DashboardMode {
   const [creatingOpen, setCreatingOpen] = useState(false);
   const [name, setName] = useState('');
   const [nameTouched, setNameTouched] = useState(false);
-  const [selectMode, setSelectMode] = useState(false);
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [selection, setSelection] = useState<{ ownerId: string; ids: Set<string> } | null>(null);
+
+  // Drop hidden rows before committing the bulk bar, even if the filter is later cleared.
+  if (selection && selection.ownerId !== ownerId) {
+    setSelection(null);
+  } else if (selection?.ids.size) {
+    const ids = new Set(visibleGroups.filter((g) => !g.archived && selection.ids.has(g.id)).map((g) => g.id));
+    if (ids.size !== selection.ids.size) setSelection({ ...selection, ids });
+  }
 
   const closeCreate = (): void => {
     setCreatingOpen(false);
@@ -36,8 +48,7 @@ export function useDashboardMode(onCreateToggled: () => void): DashboardMode {
   };
 
   const exitSelect = (): void => {
-    setSelectMode(false);
-    setSelected(new Set());
+    setSelection(null);
   };
 
   return {
@@ -53,18 +64,19 @@ export function useDashboardMode(onCreateToggled: () => void): DashboardMode {
       setCreatingOpen(true);
     },
     closeCreate,
-    selectMode,
-    selected,
+    selectMode: selection !== null,
+    selected: selection?.ids ?? new Set(),
     toggleSelected: (id) =>
-      setSelected((prev) => {
-        const next = new Set(prev);
-        if (next.has(id)) next.delete(id);
-        else next.add(id);
-        return next;
+      setSelection((prev) => {
+        if (!prev || prev.ownerId !== ownerId) return prev;
+        const ids = new Set(prev.ids);
+        if (ids.has(id)) ids.delete(id);
+        else ids.add(id);
+        return { ...prev, ids };
       }),
     enterSelect: () => {
       closeCreate();
-      setSelectMode(true);
+      if (ownerId) setSelection({ ownerId, ids: new Set() });
     },
     exitSelect,
   };

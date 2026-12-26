@@ -12,10 +12,9 @@ function perGroupLabel(
   groupHasUnsettled: boolean,
   fmt: MoneyFormatter,
 ): { text: string; className: string } {
-  // No expenses yet isn't "settled" — there's just nothing owed. Show a neutral "no expenses".
-  if (!hasExpenses) return { text: 'no expenses', className: 'text-faint' };
-  // Net zero for the viewer doesn't mean the group is done: others may still owe each other.
-  // "settled up" claims the whole group is clear; "you're square" is just the viewer's balance.
+  // A payment can arrive before the group's first expense.
+  if (!hasExpenses && !groupHasUnsettled && netCents === 0)
+    return { text: 'no expenses', className: 'text-faint' };
   if (netCents === 0)
     return { text: groupHasUnsettled ? "you're square" : 'settled up', className: 'text-muted' };
   const amount = fmt(Math.abs(netCents));
@@ -40,9 +39,8 @@ export function DashboardGroupCard({
   onToggle,
 }: Props): ReactNode {
   const label = perGroupLabel(group.netCents, group.totalSpentCents > 0, group.totalUnsettledCents > 0, fmt);
-  // Empty groups show their creation date; spending groups show the latest activity.
-  const activity =
-    group.totalSpentCents > 0 ? timeAgo(group.lastActivityAt) : `started ${timeAgo(group.createdAt)}`;
+  const hasActivity = group.totalSpentCents > 0 || group.totalUnsettledCents > 0 || group.netCents !== 0;
+  const activity = hasActivity ? timeAgo(group.lastActivityAt) : timeAgo(group.createdAt);
   const selecting = selectMode && !group.archived;
   const inner = (
     <>
@@ -59,20 +57,21 @@ export function DashboardGroupCard({
         <span className="directory-meta">
           {group.memberCount} {group.memberCount === 1 ? 'person' : 'people'}
           {activity && (
-            <span className="text-muted">
+            <time dateTime={hasActivity ? group.lastActivityAt : group.createdAt}>
               {' '}
-              &middot; {group.totalSpentCents > 0 ? 'updated ' : ''}
+              &middot; {hasActivity ? 'updated ' : 'started '}
               {activity}
-            </span>
+            </time>
           )}
-          {/* Dropped when it is only your own figure again, which is what it is whenever you are
-                the group's sole creditor. */}
           {group.totalUnsettledCents > 0 && group.totalUnsettledCents !== Math.abs(group.netCents) && (
-            <span className="tnum"> &middot; {fmt(group.totalUnsettledCents)} unsettled</span>
+            <span className="block tnum">{fmt(group.totalUnsettledCents)} unsettled in group</span>
           )}
         </span>
       </span>{' '}
-      <span className={`directory-balance tnum ${label.className}`}>
+      <span
+        className={`directory-balance tnum ${label.className}`}
+        data-long={group.netCents !== 0 && label.text.length > 11}
+      >
         {label.text}{' '}
         {group.netCents !== 0 && (
           <span className="block text-xs font-normal">{group.netCents > 0 ? 'Owed to you' : 'You owe'}</span>
@@ -88,7 +87,11 @@ export function DashboardGroupCard({
         <button
           type="button"
           disabled={selectionDisabled}
-          onClick={() => onToggle(group.id)}
+          onClick={(event) => {
+            const row = event.currentTarget;
+            onToggle(group.id);
+            if (!selected) requestAnimationFrame(() => row.scrollIntoView?.({ block: 'nearest' }));
+          }}
           aria-pressed={selected}
           className="directory-row"
         >

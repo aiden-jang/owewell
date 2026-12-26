@@ -5,11 +5,11 @@ import { MoneyText } from './MoneyText';
 
 export function DashboardBalance({
   totals,
-  hasAnySpend,
+  hasActivity,
   othersStillOwe,
 }: {
   totals: { owed: number; owe: number; net: number };
-  hasAnySpend: boolean;
+  hasActivity: boolean;
   othersStillOwe: boolean;
 }): ReactNode {
   const square = totals.net === 0;
@@ -21,16 +21,16 @@ export function DashboardBalance({
         <p>
           {square ? 'Across your active groups' : totals.net > 0 ? 'You’re owed overall' : 'You owe overall'}
         </p>
-        {square && hasAnySpend ? (
-          <p className="tabs-status">{othersStillOwe ? "You're square" : 'All settled'}</p>
+        {square && hasActivity ? (
+          <p className="tabs-status">{othersStillOwe || showBreakdown ? "You're square" : 'All settled'}</p>
         ) : (
           <p className={`tabs-total ${fmt(amount).length > 9 ? 'tabs-total-long' : ''}`}>
-            <MoneyText cents={amount} compactFraction />
+            <MoneyText cents={amount} compactFraction duration={0} />
           </p>
         )}
       </div>
       {showBreakdown && (
-        <dl className="tabs-breakdown">
+        <dl className="tabs-breakdown" data-long={fmt(Math.max(totals.owed, totals.owe)).length > 10}>
           <div>
             <dt>owed to you</dt>
             <dd className="tnum">{fmt(totals.owed)}</dd>
@@ -45,8 +45,8 @@ export function DashboardBalance({
         {showBreakdown
           ? square
             ? 'The overall total combines both sides. Each group keeps its own balance.'
-            : 'Groups settle separately.'
-          : hasAnySpend
+            : 'Active groups settle separately.'
+          : hasActivity
             ? othersStillOwe && square
               ? 'Your balance is clear. Other members still have payments to record.'
               : 'Balances from active groups. Archived groups are excluded.'

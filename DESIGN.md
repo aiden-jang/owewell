@@ -32,8 +32,20 @@ the amount owed and Copy summary. Show the You badge when the current person has
 
 ## Screen behavior
 
-Your tabs shows the overall balance above a full-width group directory. The header links to
-Split a bill, and the wordmark returns to Your tabs. A group opens on Activity, with a personal
+Your tabs keeps the balance beside the group list on larger screens and above it on phones.
+The total always covers all active groups. Amounts owed to you and amounts you owe stay
+separate when both exist, even if they cancel out. A group can have a payment before
+its first expense. A zero personal balance can also leave other members owing money.
+
+New group opens a name field and optional illustrated suggestions. Pending changes appear
+above the directory, including unsaved splits and offline actions. Open personal balances
+come first, with recent activity first within each section. Search by group name and the
+balance filters narrow the list together. Archived matches stay folded until opened.
+Hiding a selected group removes it from bulk actions. Deletion requires ownership of
+all selected groups and a fresh confirmation if the selection or ownership changes.
+
+The header links to Split a bill, and the wordmark returns to Your tabs.
+A group opens on Activity, with a personal
 balance and the primary action above it. Balances holds suggested transfers
 and the settled recap. People opens the roster. A new group opens directly with Add people as the
 primary action and still allows a solo expense. Once there are people to invite, the group exposes

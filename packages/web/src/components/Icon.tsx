@@ -7,6 +7,7 @@ export type IconName =
   | 'arrow-right'
   | 'chevron-down'
   | 'chevron-right'
+  | 'search'
   | 'plus'
   | 'more'
   | 'check'
@@ -32,6 +33,12 @@ const PATHS: Record<IconName, ReactNode> = {
   'arrow-left': <path d="M19 12H5m0 0 7 7m-7-7 7-7" />,
   'arrow-right': <path d="M5 12h14m0 0-7-7m7 7-7 7" />,
   'arrow-up-right': <path d="M7 17 17 7m0 0H8m9 0v9" />,
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m16 16 5 5" />
+    </>
+  ),
   share: (
     <>
       <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />

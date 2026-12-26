@@ -365,3 +365,84 @@ test('selection keeps the full name and direction and leaves archived groups nav
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(screen.getByRole('link', { name: /WeekendAway/ })).toHaveAttribute('href', '/groups/a');
 });
+
+describe('finding groups', () => {
+  const sample = () => [
+    group({ id: 'a', name: 'Coffee', lastActivityAt: new Date().toISOString() }),
+    group({
+      id: 'b',
+      name: 'Lake trip',
+      netCents: 6000,
+      lastActivityAt: new Date(Date.now() - 3 * DAY).toISOString(),
+    }),
+    group({ id: 'c', name: 'The apartment', netCents: -4000 }),
+    group({ id: 'd', name: 'Work trip', totalUnsettledCents: 2000 }),
+    group({ id: 'e', name: 'Old trip', archived: true, netCents: -8000 }),
+  ];
+  const names = () => screen.queryAllByRole('link').map((link) => link.getAttribute('href'));
+  const button = (name: string) => screen.getByRole('button', { name });
+
+  test('puts personal balances first and sorts within each section by last activity', async () => {
+    await open(sample());
+    expect(names()).toEqual(['/groups/c', '/groups/b', '/groups/a', '/groups/d']);
+    const others = screen.getByRole('link', { name: /Work trip/ });
+    expect(others).toHaveTextContent("you're square");
+    expect(others).toHaveTextContent('$20.00 unsettled');
+  });
+
+  test('combines direction and name without filtering the overall balance', async () => {
+    const user = await open(sample());
+    const overall = screen.getByRole('region', { name: 'Overall balance' });
+    const search = screen.getByRole('searchbox', { name: 'Search groups' });
+    await user.type(search, ' TRIP ');
+    expect(names()).toEqual(['/groups/b', '/groups/d']);
+    await user.click(button('Archived (1)'));
+    expect(names()).toEqual(['/groups/b', '/groups/d', '/groups/e']);
+    await user.click(button('Owed to you'));
+    expect(names()).toEqual(['/groups/b']);
+    await user.click(button('You owe'));
+    expect(names()).toEqual(['/groups/e']);
+    expect(overall).toHaveTextContent('You’re owed overall$20.00');
+    expect(overall).toHaveTextContent('owed to you$60.00');
+    expect(overall).toHaveTextContent('you owe$40.00');
+    await user.type(search, 'zzz');
+    expect(names()).toEqual([]);
+    await user.click(button('Clear filters'));
+    expect(search).toHaveValue('');
+    expect(search).toHaveFocus();
+    expect(button('All')).toHaveAttribute('aria-pressed', 'true');
+    expect(names()).toHaveLength(5);
+  });
+
+  test('does not lose a payment made before the first expense', async () => {
+    await open([group({ totalSpentCents: 0, netCents: 1500, totalUnsettledCents: 1500 })]);
+    const row = screen.getByRole('link', { name: /Tahoe/ });
+    expect(row).toHaveTextContent('+$15.00');
+    expect(row).toHaveTextContent('updated 2d ago');
+    expect(screen.queryByText(/add your first expense/i)).not.toBeInTheDocument();
+  });
+
+  test('clears hidden selections before archiving the remaining group', async () => {
+    const { groupsApi } = await import('../lib/groups');
+    const user = await open(sample());
+    await user.click(button('Select'));
+    await user.click(screen.getByRole('button', { name: /Lake trip/ }));
+    await user.click(screen.getByRole('button', { name: /The apartment/ }));
+    await user.click(button('You owe'));
+    expect(screen.getByText('1 selected')).toBeVisible();
+    await user.click(button('Archive'));
+    await screen.findByRole('button', { name: 'Clear filters' });
+    expect(groupsApi.setArchived).toHaveBeenCalledExactlyOnceWith('c', true, 'u1');
+    await user.click(button('Clear filters'));
+    expect(names()).toEqual(['/groups/b', '/groups/a', '/groups/d']);
+  });
+
+  test('an archived-only account can search without entering selection or changing totals', async () => {
+    const user = await open(sample().map((g) => ({ ...g, archived: true })));
+    expect(screen.queryByRole('region', { name: 'Overall balance' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Select' })).not.toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox'), 'trip');
+    await user.click(button('Archived (3)'));
+    expect(names()).toHaveLength(3);
+  });
+});

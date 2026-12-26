@@ -11,7 +11,8 @@ import { Sheet } from '../components/Sheet';
 import { PendingSplitCard } from '../components/PendingSplitCard';
 import { BulkGroupBar } from '../components/BulkGroupBar';
 import { OutboxNotice } from '../components/OutboxNotice';
-import { DashboardGroupCard } from '../components/DashboardGroupCard';
+import { DashboardDirectory } from '../components/DashboardDirectory';
+import { useGroupDirectory } from './useGroupDirectory';
 import { DashboardBalance } from '../components/DashboardBalance';
 import { SkeletonList } from '../components/Skeleton';
 import { useBulkGroupActions } from './useBulkGroupActions';
@@ -41,8 +42,9 @@ export function DashboardPage(): ReactNode {
   const creatingRef = useRef(false);
   const createAttempt = useRef<GroupCreateAttempt | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showArchived, setShowArchived] = useState(false);
-  const mode = useDashboardMode(() => setError(null));
+  const directory = useGroupDirectory(groups);
+  const { active, visibleGroups } = directory;
+  const mode = useDashboardMode(() => setError(null), visibleGroups, ownerId);
   const {
     creatingOpen,
     name,
@@ -53,13 +55,12 @@ export function DashboardPage(): ReactNode {
     closeCreate,
     selectMode,
     selected,
-    toggleSelected,
-    enterSelect,
     exitSelect,
   } = mode;
 
+  const selectedGroups = visibleGroups.filter((g) => selected.has(g.id));
   const { bulkBusy, onBulkArchive, onBulkDelete } = useBulkGroupActions(
-    selected,
+    selectedGroups,
     applyGroupChange,
     exitSelect,
     ownerId,
@@ -72,15 +73,19 @@ export function DashboardPage(): ReactNode {
       setWaiting(ownerId ? queued(undefined, ownerId).filter((entry) => !entry.failure).length : 0),
   });
 
-  const totals = useMemo(() => {
+  const { totals, hasActivity, othersStillOwe } = useMemo(() => {
+    let hasActivity = false;
+    let othersStillOwe = false;
     let owed = 0;
     let owe = 0;
-    for (const g of (groups ?? []).filter((x) => !x.archived)) {
+    for (const g of active) {
+      if (g.totalSpentCents > 0 || g.netCents !== 0 || g.totalUnsettledCents > 0) hasActivity = true;
+      if (g.totalUnsettledCents > 0) othersStillOwe = true;
       if (g.netCents > 0) owed += g.netCents;
       if (g.netCents < 0) owe -= g.netCents;
     }
-    return { owed, owe, net: owed - owe };
-  }, [groups]);
+    return { totals: { owed, owe, net: owed - owe }, hasActivity, othersStillOwe };
+  }, [active]);
 
   async function onCreate(event: FormEvent): Promise<void> {
     event.preventDefault();
@@ -114,43 +119,57 @@ export function DashboardPage(): ReactNode {
     }
   }
 
-  const activeGroups = (groups ?? []).filter((g) => !g.archived);
-  const archivedGroups = (groups ?? []).filter((g) => g.archived);
-  const hasAnySpend = activeGroups.some((g) => g.totalSpentCents > 0);
-  const othersStillOwe = activeGroups.some((g) => g.totalUnsettledCents > 0);
-  const selectedGroups = (groups ?? []).filter((g) => selected.has(g.id));
   const firstVisit = groups?.length === 0;
   const allOwned = selectedGroups.length > 0 && selectedGroups.every((g) => g.isOwner);
-
+  const createButton = (
+    <Button
+      block={false}
+      type="button"
+      aria-haspopup="dialog"
+      data-focus-return="create-group"
+      className="directory-create"
+      onClick={(event) => {
+        event.currentTarget.focus({ preventScroll: true });
+        openCreate();
+      }}
+    >
+      <Icon name="plus" size={17} /> {firstVisit ? 'Create your first group' : 'New group'}
+    </Button>
+  );
+  const hasUpdates =
+    pending.missingResume ||
+    pending.visible.length > 0 ||
+    waiting > 0 ||
+    outboxSync.unassigned > 0 ||
+    outboxSync.failed.length > 0 ||
+    outboxSync.undoableDeletions.length > 0;
   return (
     <div className="flex-1">
       <AppHeader />
       <main id="main" tabIndex={-1} className={`tabs-page ${selectMode ? 'tabs-selecting' : ''}`}>
         <div className="tabs-intro">
           <h1>Your tabs</h1>
-          <p>Your balances across all groups.</p>
+          {groups && !firstVisit && !selectMode && createButton}
         </div>
-        {pending.missingResume && (
-          <p className="mb-4 text-sm text-muted" role="status">
-            That split is no longer waiting to save.
-          </p>
-        )}
-        {pending.visible.map((record) => (
-          <PendingSplitCard
-            key={record.id}
-            pending={record.split}
-            busy={pending.savingId !== null}
-            saving={pending.savingId === record.id}
-            onSave={() => void pending.save(record)}
-            onDismiss={() => pending.dismiss(record)}
-          />
-        ))}
+        {hasUpdates && (
+          <section className="tabs-updates" aria-labelledby="dashboard-updates">
+            <h2 id="dashboard-updates">Pending changes</h2>
+            {pending.missingResume && (
+              <p className="text-sm text-muted" role="status">
+                That split is no longer waiting to save.
+              </p>
+            )}
+            {pending.visible.map((record) => (
+              <PendingSplitCard
+                key={record.id}
+                pending={record.split}
+                busy={pending.savingId !== null}
+                saving={pending.savingId === record.id}
+                onSave={() => void pending.save(record)}
+                onDismiss={() => pending.dismiss(record)}
+              />
+            ))}
 
-        {(waiting > 0 ||
-          outboxSync.unassigned > 0 ||
-          outboxSync.failed.length > 0 ||
-          outboxSync.undoableDeletions.length > 0) && (
-          <div className="mb-4">
             <OutboxNotice
               count={waiting}
               waitingMessage={
@@ -161,150 +180,41 @@ export function DashboardPage(): ReactNode {
               sync={outboxSync}
               groupName={(id) => groups?.find((group) => group.id === id)?.name}
             />
+          </section>
+        )}
+        {loadError && groups === null ? (
+          <EmptyState
+            tone="problem"
+            icon="users"
+            title="Couldn't load your groups."
+            body="Probably a hiccup on our end, not you."
+            action={
+              <Button variant="secondary" onClick={() => loadGroups()}>
+                Try again
+              </Button>
+            }
+          />
+        ) : groups === null ? (
+          <SkeletonList rows={3} />
+        ) : firstVisit ? (
+          <div className="first-group">
+            <EmptyState
+              tone="invite"
+              icon="users"
+              title="The calm before the tab."
+              action={createButton}
+              body="Create a group to start keeping track of shared expenses."
+            />
+            <p>Dinner, a trip, or everyday life together.</p>
+          </div>
+        ) : (
+          <div className="tabs-layout">
+            {active.length > 0 && (
+              <DashboardBalance totals={totals} hasActivity={hasActivity} othersStillOwe={othersStillOwe} />
+            )}
+            <DashboardDirectory directory={directory} mode={mode} busy={bulkBusy} />
           </div>
         )}
-
-        {activeGroups.length > 0 && (
-          <DashboardBalance totals={totals} hasAnySpend={hasAnySpend} othersStillOwe={othersStillOwe} />
-        )}
-
-        <section aria-labelledby={firstVisit ? undefined : 'your-groups'}>
-          {!firstVisit && (
-            <div className="directory-toolbar">
-              <h2 id="your-groups">
-                Your groups{' '}
-                {activeGroups.length > 0 && <span className="directory-count">{activeGroups.length}</span>}
-              </h2>
-              <div className="directory-actions">
-                {selectMode ? (
-                  <button type="button" onClick={exitSelect} disabled={bulkBusy} className="directory-select">
-                    Cancel
-                  </button>
-                ) : (
-                  <>
-                    {activeGroups.length > 0 && (
-                      <button type="button" onClick={enterSelect} className="directory-select">
-                        Select
-                      </button>
-                    )}
-                    {groups && (
-                      <Button
-                        type="button"
-                        block={false}
-                        onClick={(event) => {
-                          event.currentTarget.focus({ preventScroll: true });
-                          openCreate();
-                        }}
-                        aria-haspopup="dialog"
-                        data-focus-return="create-group"
-                        className="directory-create"
-                      >
-                        <Icon name="plus" size={17} /> New group
-                      </Button>
-                    )}
-                  </>
-                )}
-              </div>
-            </div>
-          )}
-          {loadError && groups === null ? (
-            <EmptyState
-              tone="problem"
-              icon="users"
-              title="Couldn't load your groups."
-              body="Probably a hiccup on our end, not you."
-              action={
-                <Button variant="secondary" onClick={() => loadGroups()}>
-                  Try again
-                </Button>
-              }
-            />
-          ) : groups === null ? (
-            <SkeletonList rows={3} />
-          ) : firstVisit ? (
-            <div className="first-group">
-              <EmptyState
-                tone="invite"
-                icon="users"
-                title="The calm before the tab."
-                action={
-                  <Button
-                    block={false}
-                    aria-haspopup="dialog"
-                    data-focus-return="create-group"
-                    className="directory-create"
-                    onClick={(event) => {
-                      event.currentTarget.focus({ preventScroll: true });
-                      openCreate();
-                    }}
-                  >
-                    <Icon name="plus" size={17} /> Create your first group
-                  </Button>
-                }
-                body="Create a group to start keeping track of shared expenses."
-              />
-              <p>Dinner, a trip, or everyday life together.</p>
-            </div>
-          ) : (
-            <>
-              {activeGroups.length > 0 ? (
-                <>
-                  <div className="directory-labels" aria-hidden="true">
-                    <span>Group</span>
-                    <span>Your balance</span>
-                  </div>
-                  <ul className="dashboard-groups">
-                    {activeGroups.map((group) => (
-                      <DashboardGroupCard
-                        key={group.id}
-                        group={group}
-                        selectMode={selectMode}
-                        selected={selected.has(group.id)}
-                        selectionDisabled={bulkBusy}
-                        onToggle={toggleSelected}
-                      />
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
-                  No active groups. Your archived ones are below.
-                </p>
-              )}
-              {archivedGroups.length > 0 && (
-                <div className="mt-4">
-                  <button
-                    type="button"
-                    onClick={() => setShowArchived((v) => !v)}
-                    aria-expanded={showArchived}
-                    aria-controls={showArchived ? 'archived-groups' : undefined}
-                    className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted transition hover:text-ink"
-                  >
-                    <Icon name="archive" size={15} /> Archived ({archivedGroups.length})
-                    <Icon
-                      name="chevron-right"
-                      size={15}
-                      className={`transition ${showArchived ? 'rotate-90' : ''}`}
-                    />
-                  </button>
-                  {showArchived && (
-                    <ul id="archived-groups" className="dashboard-groups mt-2.5">
-                      {archivedGroups.map((group) => (
-                        <DashboardGroupCard
-                          key={group.id}
-                          group={group}
-                          selectMode={false}
-                          selected={false}
-                          onToggle={toggleSelected}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
-            </>
-          )}
-        </section>
       </main>
 
       <Sheet
@@ -326,9 +236,9 @@ export function DashboardPage(): ReactNode {
         />
       </Sheet>
 
-      {selectMode && selected.size > 0 && (
+      {selectMode && selectedGroups.length > 0 && (
         <BulkGroupBar
-          count={selected.size}
+          count={selectedGroups.length}
           busy={bulkBusy}
           canDelete={allOwned}
           onArchive={onBulkArchive}
