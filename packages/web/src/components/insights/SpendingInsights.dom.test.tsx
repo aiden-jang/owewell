@@ -65,7 +65,7 @@ describe('Group spending', () => {
   it('pages through calendar days, limits receipts to a chosen date and resets the day filter', () => {
     show('overview');
     press('Earlier days');
-    press(/, \$12.00$/);
+    press('$12.00 Thu 1');
     expect(screen.getByText('1 expense · $12.00')).toBeVisible();
     expect(screen.queryByText('Ride 0')).toBeNull();
     press('All days');

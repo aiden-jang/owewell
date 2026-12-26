@@ -1,8 +1,7 @@
 import { expect, expectNoHorizontalOverflow, test } from './fixtures';
 import { dinner, queuedKinds, read } from './ledger-fixtures';
-import { PREVIEW_PORT } from './servers';
 
-test.use({ baseURL: `http://localhost:${PREVIEW_PORT}` });
+test.use({ serviceWorkers: 'allow' });
 
 test('Quick Split opens offline after one visit and keeps its draft through reconnect', async ({
   page,
@@ -45,12 +44,12 @@ test('Undo survives another tab syncing the deletion before sign-in recovers', a
   const { path, url, expense } = await dinner(page, [], 'Cross-tab dinner');
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.goto(url);
-  await expect(page.getByRole('button', { name: /Dinner, .*See details/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Dinner .*See details/ })).toBeVisible();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   const second = await context.newPage();
   await second.goto(url);
-  await expect(second.getByRole('button', { name: /Dinner, .*See details/ })).toBeVisible();
-  await page.getByRole('button', { name: /Dinner, .*See details/ }).click();
+  await expect(second.getByRole('button', { name: /Dinner .*See details/ })).toBeVisible();
+  await page.getByRole('button', { name: /Dinner .*See details/ }).click();
   await context.setOffline(true);
   await page
     .getByRole('dialog', { name: 'Dinner', exact: true })
@@ -75,7 +74,7 @@ test('Undo survives another tab syncing the deletion before sign-in recovers', a
   await undo.press('Enter');
   await expect(undo).toHaveCount(0);
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Dinner, .*See details/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Dinner .*See details/ })).toBeVisible();
   await expect.poll(() => queuedKinds(page)).toEqual([]);
   expect((await read(second, path + '/expenses')).expenses).toMatchObject([
     { id: expense.id, version: expense.version + 2, splits: expect.arrayContaining(expense.splits) },

@@ -6,6 +6,7 @@
 // middleware (harden) — the plain-fetch Workers call the core helpers around their Response.
 
 import type { MiddlewareHandler } from 'hono';
+import type { Env } from './env.js';
 
 /** React needs inline styles; CSP3 'self' includes same-origin sockets. Extend cross-origin sources via csp. */
 export const DEFAULT_CSP = [
@@ -13,9 +14,9 @@ export const DEFAULT_CSP = [
   "base-uri 'self'",
   "object-src 'none'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
-  "font-src 'self' https://fonts.gstatic.com data:",
+  "font-src 'self' data:",
   "connect-src 'self'",
   "frame-ancestors 'none'",
   "form-action 'self'",
@@ -53,21 +54,20 @@ export function applySecurityHeaders(headers: Headers, opts: SecurityHeaderOptio
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/** Reject mismatched Origins on writes; missing Origins rely on SameSite.
- * Loopback Origins support Wrangler custom-domain development. Return null when allowed. */
-export function enforceSameOrigin(request: Request): Response | null {
-  if (SAFE_METHODS.has(request.method)) return null;
+function isLocal(url: string): boolean {
+  const parsed = URL.parse(url);
+  return parsed?.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+}
+
+/** Browser sockets require Origin. Other writes without it still rely on SameSite cookies. */
+export function enforceSameOrigin(request: Request, allowLocal = false): Response | null {
+  const socket = request.headers.get('Upgrade')?.toLowerCase() === 'websocket';
+  if (!socket && SAFE_METHODS.has(request.method)) return null;
   const origin = request.headers.get('Origin');
-  if (origin === null) return null;
-  let originUrl: URL;
-  try {
-    originUrl = new URL(origin);
-  } catch {
-    return forbidden();
-  }
-  if (originUrl.hostname === 'localhost' || originUrl.hostname === '127.0.0.1') return null;
-  if (originUrl.host !== new URL(request.url).host) return forbidden();
-  return null;
+  if (origin === null) return socket ? forbidden() : null;
+  if (origin === new URL(request.url).origin) return null;
+  if (allowLocal && isLocal(origin)) return null;
+  return forbidden();
 }
 
 function forbidden(): Response {
@@ -83,11 +83,11 @@ export interface HardenOptions extends SecurityHeaderOptions {
 }
 
 /** Preserve WebSocket upgrades; copy immutable asset headers before applying response policy. */
-export function harden(opts: HardenOptions = {}): MiddlewareHandler {
+export function harden(opts: HardenOptions = {}): MiddlewareHandler<{ Bindings: Env }> {
   const { csrf = true, ...headerOpts } = opts;
   return async (c, next) => {
     if (csrf) {
-      const blocked = enforceSameOrigin(c.req.raw);
+      const blocked = enforceSameOrigin(c.req.raw, isLocal(c.env.AUTH_URL));
       if (blocked) return blocked;
     }
     await next();

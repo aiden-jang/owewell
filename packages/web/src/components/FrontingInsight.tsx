@@ -10,9 +10,10 @@ export function FrontingInsight({ balances, expenseCount }: { balances: Balance[
   const insight = frontingInsight(balances, expenseCount);
   if (!insight) return null;
 
-  const headline = insight.concentrated
-    ? `${insight.leader.displayName} has covered ${Math.round(insight.leader.percent)}% so far`
-    : 'No one has carried most of the tab';
+  const headline =
+    insight.leader.percent > 50
+      ? `${insight.leader.displayName} has covered ${Math.round(insight.leader.percent)}% so far`
+      : 'No one has carried most of the tab';
 
   return (
     <details className="group overflow-hidden rounded-2xl border border-line bg-card/70 shadow-sm">

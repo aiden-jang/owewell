@@ -36,7 +36,7 @@ function itemSplitHint(item: Item, named: Person[]): { text: string; tone: strin
         ok = false;
       }
     }
-    let target = 0;
+    let target: number;
     try {
       target = item.amount.trim() ? dollarsToCents(item.amount) : 0;
     } catch {

@@ -97,7 +97,7 @@ for (const m of ci.matchAll(/run:\s*(pnpm[^\n]*)/g)) {
 /*
  * CI and local verification invoke the same core and browser commands in the same order.
  */
-const checkJob = ci.split(/^  deploy:/m)[0] ?? '';
+const checkJob = ci.split(/^ {2}deploy:/m)[0] ?? '';
 const inCi = new Set([...checkJob.matchAll(/run:\s*pnpm run ([\w:-]+)/g)].map((m) => m[1]));
 const verifyOrder = invocations(scripts.verify ?? '').map((i) => i.name);
 const inVerify = new Set(verifyOrder);

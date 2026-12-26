@@ -44,9 +44,26 @@ describe('enforceSameOrigin', () => {
     expect(enforceSameOrigin(post({ Origin: 'https://owewell.aidenjang.com' }))).toBeNull();
   });
 
-  it('allows a localhost Origin (wrangler dev simulates the prod host, so hosts never match)', () => {
-    expect(enforceSameOrigin(post({ Origin: 'http://localhost:32100' }))).toBeNull();
-    expect(enforceSameOrigin(post({ Origin: 'http://127.0.0.1:30001' }))).toBeNull();
+  it('limits development origins to local sessions and checks the full origin', () => {
+    for (const origin of [
+      'http://localhost:30001',
+      'http://127.0.0.1:30002',
+      'http://owewell.aidenjang.com',
+    ]) {
+      expect(enforceSameOrigin(post({ Origin: origin }))?.status).toBe(403);
+    }
+    expect(enforceSameOrigin(post({ Origin: 'http://localhost:30001' }), true)).toBeNull();
+    expect(enforceSameOrigin(post({ Origin: 'https://other.example' }), true)?.status).toBe(403);
+  });
+
+  it('requires a matching origin when upgrading a browser socket', () => {
+    const socket = (origin?: string) =>
+      new Request('https://owewell.aidenjang.com/api/groups/g/ws', {
+        headers: { Upgrade: 'websocket', ...(origin ? { Origin: origin } : {}) },
+      });
+    expect(enforceSameOrigin(socket())?.status).toBe(403);
+    expect(enforceSameOrigin(socket('https://other.example'))?.status).toBe(403);
+    expect(enforceSameOrigin(socket('https://owewell.aidenjang.com'))).toBeNull();
   });
 
   it('rejects a cross-origin state-changing request', () => {

@@ -23,7 +23,7 @@ export function expenseSplitHint(
           ok = false;
         }
       }
-      let target = 0;
+      let target: number;
       try {
         target = amount.trim() ? dollarsToCents(amount) : 0;
       } catch {

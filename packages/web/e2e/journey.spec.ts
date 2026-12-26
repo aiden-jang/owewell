@@ -67,7 +67,10 @@ test.describe('from an empty account to a balance', () => {
 
     // --- the split it produces ------------------------------------------------------------
     // Forty dollars, paid by Robin, split two ways: Sam owes twenty and the group says so.
-    const dinner = page.getByRole('button', { name: 'Dinner, $40.00. See details.', exact: true });
+    const dinner = page.getByRole('button', {
+      name: 'Dinner Robin paid · Split equally $40.00 Your share $20.00 See details.',
+      exact: true,
+    });
     await expect(dinner).toBeVisible();
     await expect(dinner.getByText('Your share $20.00', { exact: true })).toBeVisible();
     await expect(page).toHaveTitle(`${groupName} · owewell`);
@@ -279,7 +282,12 @@ test('group settings remain usable with long names and dark mode', async ({ page
     'page',
   );
   await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible();
-  await page.getByRole('button', { name: `${description}, $123,456.78. See details.`, exact: true }).click();
+  await page
+    .getByRole('button', {
+      name: `${description} Robin paid · Split equally $123,456.78 Your share $61,728.39 See details.`,
+      exact: true,
+    })
+    .click();
   await expect(page.getByRole('dialog')).toContainText(note);
   await expect(page.locator('.toast')).toHaveCount(0);
   for (const width of [1280, 390]) {
@@ -324,8 +332,8 @@ test('the signed-out calculator keeps both palettes usable', async ({ page }) =>
   await page.getByRole('button', { name: 'Copy summary', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Split copied' })).toBeVisible();
   const copied = await page.evaluate(() => sessionStorage.getItem('copied-summary'));
-  expect(copied).toContain('Sam owes you $16.00');
-  expect(copied).toContain('Jo owes you $16.00');
+  expect(copied).toContain('Sam owes me $16.00');
+  expect(copied).toContain('Jo owes me $16.00');
   await expect(page.getByRole('button', { name: 'Sign in to save split' })).toBeEnabled();
   await expect(page.getByText(/Sign in or create an account to keep this split/)).toBeVisible();
   if (process.env.UI_PALETTE_CAPTURE) {
@@ -482,7 +490,9 @@ test('an uneven equal split explains the preview and names its saved rounding sh
   await page.locator('form').getByRole('button', { name: 'Add expense', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Add expense', exact: true })).toBeHidden();
   await page
-    .getByRole('button', { name: 'One dollar, three people, $1.00. See details.', exact: true })
+    .getByRole('button', {
+      name: /^One dollar, three people Robin paid · Split equally \$1\.00 Your share \$0\.3[34] See details\.$/,
+    })
     .click();
   const rounding = page.getByText(/The total doesn’t divide evenly/);
   await expect(rounding).toBeVisible();

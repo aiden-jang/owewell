@@ -1,8 +1,7 @@
 # Quality checks
 
-Use the Node ranges and pnpm version in [package.json](../package.json). The latest
-Node 22 release matches CI. `corepack pnpm` selects the pinned package manager;
-enable its shim so nested workspace calls to `pnpm` use that version too.
+Use the Node ranges and pnpm version in [package.json](../package.json). CI reads Node 26
+from [.nvmrc](../.nvmrc) and the pnpm version from the package manifest.
 
 ## Complete verification
 
@@ -29,11 +28,14 @@ that contract.
 ## Browser integration
 
 ```sh
+pnpm run build
 pnpm run e2e
 pnpm --filter @owewell/web run e2e --grep keyboard
 ```
 
-The suite starts fake auth, the real API Worker and the web server on the dedicated
+The suite serves the built client with Vite preview. Rebuild after client changes.
+Offline journeys enable the service worker. Other journeys block it so requests reach the test proxy.
+The suite starts fake auth, the real API Worker and Vite preview on the dedicated
 loopback ports in `packages/web/e2e/servers.ts`,
 with migrations applied to `.wrangler/e2e-state`. The API uses a different port from
 manual development, and browser tasks wait for its HTTP health endpoint. The web

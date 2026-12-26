@@ -83,7 +83,7 @@ const assert = require('node:assert/strict');
         if (p === '/api/me' && mode.includes('session-error'))
           return route.fulfill({ status: 429, json: { error: 'TOO_MANY_REQUESTS' } });
         const empty = mode === 'empty';
-        let json = {};
+        let json;
         if (p === '/api/me')
           json = {
             user:
@@ -268,7 +268,7 @@ const assert = require('node:assert/strict');
             const dialog = page.getByRole('dialog');
             await dialog.waitFor();
             if (name === 'payment-preview-sheet')
-              await dialog.getByRole('button', { name: /Sam pays Alex/ }).click();
+              await dialog.getByRole('button', { name: `${names[1]} pays ${names[0]}` }).click();
             const action = await dialog
               .getByRole('button', { name: 'Record payment', exact: true })
               .boundingBox();
@@ -314,7 +314,9 @@ const assert = require('node:assert/strict');
             );
             if (name === 'saved') {
               await page.getByRole('dialog').getByRole('textbox', { name: 'Amount', exact: true }).fill('8');
-              await page.getByPlaceholder('What was it for?').fill('Coffee');
+              await page
+                .getByRole('textbox', { name: 'What the expense was for', exact: true })
+                .fill('Coffee');
               await save.click();
               await page.getByRole('status').getByText('Added to the tab.', { exact: true }).waitFor();
               assert.equal(

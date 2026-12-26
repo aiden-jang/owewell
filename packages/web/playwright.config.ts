@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { API_ORIGIN, API_PORT, AUTH_PORT, PREVIEW_PORT, WEB_PORT } from './e2e/servers';
+import { API_ORIGIN, API_PORT, AUTH_PORT, PREVIEW_PORT } from './e2e/servers';
 
 // Use the real Worker with production migrations, isolated local D1 and a fake Accounts service.
 const STATE = '.wrangler/e2e-state';
@@ -15,7 +15,9 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'list' : [['list']],
   use: {
-    baseURL: `http://localhost:${WEB_PORT}`,
+    baseURL: `http://localhost:${PREVIEW_PORT}`,
+    // Enable the production service worker only in journeys that exercise offline behavior.
+    serviceWorkers: 'block',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -39,14 +41,6 @@ export default defineConfig({
       cwd: '../api',
       // Only the app's health endpoint establishes readiness, not an open socket.
       url: `${API_ORIGIN}/health`,
-      reuseExistingServer: false,
-      timeout: 120_000,
-      stdout: 'ignore',
-    },
-    {
-      command: `pnpm run dev`,
-      env: { OWEWELL_E2E_API_PORT: String(API_PORT) },
-      port: WEB_PORT,
       reuseExistingServer: false,
       timeout: 120_000,
       stdout: 'ignore',

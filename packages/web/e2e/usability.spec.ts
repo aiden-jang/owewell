@@ -119,7 +119,12 @@ test('group rename restores keyboard focus and receipt names remain fully readab
   await page.getByLabel('Group name', { exact: true }).fill('Changed draft');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(options).toBeFocused();
-  await page.getByRole('button', { name: 'Dinner receipt, $40.00. See details.', exact: true }).click();
+  await page
+    .getByRole('button', {
+      name: 'Dinner receipt Robin paid · Itemized $40.00 Your share $20.00 See details.',
+      exact: true,
+    })
+    .click();
   const detail = page.getByRole('dialog', { name: 'Dinner receipt', exact: true });
   const line = detail.getByRole('list', { name: 'Receipt lines' }).getByText(itemName, { exact: false });
   for (const width of [320, 390, 1440]) {

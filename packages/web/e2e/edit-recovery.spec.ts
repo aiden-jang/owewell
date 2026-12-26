@@ -84,7 +84,9 @@ test('an offline edit requires a fresh decision if the ledger changes during rev
     return (await update.json()).expense.version as number;
   };
   await page.goto(`/groups/${group.id}`);
-  await page.getByRole('button', { name: 'Dinner, $40.00. See details.' }).click();
+  await page
+    .getByRole('button', { name: 'Dinner Robin paid · Split equally $40.00 Your share $40.00 See details.' })
+    .click();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   const form = page.getByRole('dialog', { name: 'Edit expense' });
   await form.getByLabel('What the expense was for').fill('Offline dinner');
@@ -118,7 +120,11 @@ test('an offline edit requires a fresh decision if the ledger changes during rev
     .poll(readLedger)
     .toMatchObject({ description: 'Offline dinner', amountCents: 4500, version: latest + 1 });
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Offline dinner, $45.00. See details.' })).toBeVisible();
+  await expect(
+    page.getByRole('button', {
+      name: 'Offline dinner Robin paid · Split equally $45.00 Your share $45.00 See details.',
+    }),
+  ).toBeVisible();
   expect(await readLedger()).toMatchObject({ version: latest + 1 });
 });
 

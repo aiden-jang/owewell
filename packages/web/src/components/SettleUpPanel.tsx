@@ -153,15 +153,6 @@ export function SettleUpPanel({
             type="button"
             onClick={shareSettlePlan}
             disabled={settleShareStatus !== null}
-            aria-label={
-              settleShareStatus === 'sharing'
-                ? 'Opening settle-up plan sharing'
-                : settleShareStatus === 'shared'
-                  ? 'Settle-up plan shared'
-                  : settleShareStatus === 'copied'
-                    ? 'Settle-up plan copied'
-                    : 'Share settle-up plan'
-            }
             className="tap inline-flex items-center gap-1 text-xs font-medium text-muted transition hover:text-ink hover:underline disabled:cursor-default disabled:opacity-70"
           >
             <Icon name="share" size={13} />
@@ -252,8 +243,7 @@ export function SettleUpPanel({
                   }}
                   className="tap text-left"
                 >
-                  {paymentNudge === key ? 'Close nudge' : 'Nudge'}
-                  {paymentNudge !== key && <span aria-hidden="true"> {payment.fromName}</span>}
+                  {paymentNudge === key ? 'Close nudge' : `Nudge ${payment.fromName}`}
                 </button>
                 {single && recordAnother}
                 {paymentInFlight?.key === key && (

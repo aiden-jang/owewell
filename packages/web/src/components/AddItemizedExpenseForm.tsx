@@ -211,8 +211,8 @@ export function AddItemizedExpenseForm({
       return;
     }
 
-    let taxCents = 0;
-    let tipCents = 0;
+    let taxCents: number;
+    let tipCents: number;
     try {
       taxCents = tax.trim() ? dollarsToCents(tax) : 0;
       tipCents = tip.trim() ? dollarsToCents(tip) : 0;

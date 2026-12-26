@@ -46,7 +46,7 @@ const scripts = new Set(
 const files = new Set(
   globSync('{packages,scripts,.github}/**/*', { withFileTypes: true })
     .filter((d) => d.isFile())
-    .map((d) => `${d.parentPath}/${d.name}`),
+    .map((d) => `${d.parentPath.replaceAll('\\', '/')}/${d.name}`),
 );
 
 const problems = [];

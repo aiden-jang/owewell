@@ -15,11 +15,11 @@ Owewell calculates shares in integer cents and checks that group balances add up
 
 ## Run locally
 
-Use Node.js 22.22.2 or a newer 22.x release and pnpm 9.15.0.
+Use Node.js 26 and pnpm 10.34.10 to match CI.
 [package.json](package.json) lists other supported Node versions.
 
 ```sh
-corepack enable pnpm
+npm install --global pnpm@10.34.10
 pnpm install --frozen-lockfile
 pnpm --filter @owewell/api run db:migrate:local
 ```

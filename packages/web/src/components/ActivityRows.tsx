@@ -83,12 +83,11 @@ const ActivityRow = memo(function ActivityRow({
       <button
         type="button"
         onClick={() => onOpenExpense(item.expense.id)}
-        aria-label={`${item.expense.description}, ${fmt(item.expense.amountCents)}. See details.`}
         className="expense-row flex w-full items-center justify-between gap-3 px-4 py-4 text-left transition hover:bg-surface2"
       >
         <CategoryGlyph categoryKey={item.expense.category ?? 'other'} />
         <div className="activity-description">
-          <span>{item.expense.description}</span>
+          <span>{item.expense.description}</span>{' '}
           <span>
             {payerSummary(item.expense, nameOf)} paid · {methodLabel[item.expense.splitMethod]}
             {item.expense.splits.length < members.length && ` · ${item.expense.splits.length} ways`}
@@ -96,9 +95,10 @@ const ActivityRow = memo(function ActivityRow({
           {pendingEdits.has(item.expense.id) && <span>Your change is waiting for signal</span>}
         </div>
         <div className="activity-money tnum">
-          <span>{fmt(item.expense.amountCents)}</span>
+          <span>{fmt(item.expense.amountCents)}</span>{' '}
           {currentUserId && <span>Your share {fmt(shareOf(item.expense, currentUserId))}</span>}
         </div>
+        <span className="sr-only">See details.</span>
         <Icon name="chevron-right" size={16} className="text-faint" />
       </button>
     </li>

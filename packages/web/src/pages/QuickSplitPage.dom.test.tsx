@@ -119,6 +119,34 @@ it('keeps the bill open if storage cannot preserve it through sign-in', async ()
   }
 });
 
+it('uses sender-relative wording when the default participant copies a bill', async () => {
+  const user = await open();
+  await user.click(screen.getByRole('button', { name: /Try a \$48 example/ }));
+  await user.click(screen.getByRole('button', { name: 'Copy summary' }));
+  expect(await navigator.clipboard.readText()).toContain('Sam owes me $16.00');
+});
+
+it('identifies the sender when another participant paid', async () => {
+  const user = await open();
+  await user.click(screen.getByRole('button', { name: /Try a \$48 example/ }));
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Who paid?' }), 'Sam');
+  await user.click(screen.getByRole('button', { name: 'Copy summary' }));
+  expect(await navigator.clipboard.readText()).toContain('I owe Sam $16.00');
+});
+
+it('uses the same distinct names on the receipt and in a copied split', async () => {
+  const user = await open();
+  await namePeople(user, 'Sam', 'Sam');
+  await user.type(screen.getByLabelText('Bill amount'), '40');
+  const [payer, debtor] = within(screen.getByRole('combobox', { name: 'Who paid?' }))
+    .getAllByRole('option')
+    .map((o) => o.textContent);
+  expect([payer, debtor].sort()).toEqual(['Sam (1)', 'Sam (2)']);
+  expect(owedLines()).toEqual([debtor + ' owes ' + payer + '$20.00']);
+  await user.click(screen.getByRole('button', { name: 'Copy summary' }));
+  expect(await navigator.clipboard.readText()).toContain(debtor + ' owes ' + payer + ' $20.00');
+});
+
 describe('the split itself', () => {
   it('keeps an editable bill when leaving to authenticate', async () => {
     const user = await open();

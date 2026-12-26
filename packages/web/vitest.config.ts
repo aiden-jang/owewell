@@ -29,7 +29,13 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { name: 'dom', include: ['src/**/*.dom.test.{ts,tsx}'], environment: 'jsdom' },
+        test: {
+          name: 'dom',
+          include: ['src/**/*.dom.test.{ts,tsx}'],
+          environment: 'jsdom',
+          // Let jsdom own storage even when Node exposes an unavailable localStorage global.
+          execArgv: ['--no-experimental-webstorage'],
+        },
       },
     ],
     // e2e/ belongs to Playwright. Vitest picking those up gets as far as `test.describe` and then

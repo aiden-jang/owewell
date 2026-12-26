@@ -420,7 +420,11 @@ describe('when there is nothing to show', () => {
 describe('acting on a row', () => {
   it('opens the detail sheet for an expense', async () => {
     const user = await open();
-    await user.click(screen.getByRole('button', { name: /Dinner at Nopa, \$80\.00\. See details\./ }));
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Dinner at Nopa Alice paid · Split equally · 2 ways $80.00 Your share $40.00 See details.',
+      }),
+    );
     expect(onOpenExpense).toHaveBeenCalledWith('e1');
   });
 

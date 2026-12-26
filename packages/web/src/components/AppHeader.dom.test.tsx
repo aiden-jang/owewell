@@ -29,7 +29,7 @@ it('connects group pages, the calculator, and the account controls', async () =>
   await user.click(tabs);
   expect(tabs).toHaveAttribute('aria-current', 'page');
   expect(split).not.toHaveAttribute('aria-current');
-  expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Alex account' })).toHaveAttribute(
     'href',
     'https://example.test/account',
   );

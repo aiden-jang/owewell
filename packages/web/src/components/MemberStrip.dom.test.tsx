@@ -36,12 +36,16 @@ describe('MemberStrip', () => {
 
   it('names the other member on a two-person tab', () => {
     render(<MemberStrip members={roster(2)} onOpen={vi.fn()} currentUserId="u1" />);
-    expect(screen.getByRole('button', { name: /^2 members\./ })).toHaveTextContent('You and Person 0');
+    expect(
+      screen.getByRole('button', { name: /^2 members\. Open the member list\. You and Person 0$/ }),
+    ).toHaveTextContent('You and Person 0');
   });
 
   // Eight members and five faces leave three people to count in the overflow chip.
   it('counts the people the faces do not fit', () => {
     render(<MemberStrip members={roster(8)} onOpen={vi.fn()} />);
+    const button = screen.getByRole('button', { name: '8 members. Open the member list. +3 8 people' });
+    expect(button).toHaveTextContent('+3 8 people');
     expect(screen.getByText('+3')).toBeInTheDocument();
     expect(screen.getByText('8 people')).toBeInTheDocument();
   });

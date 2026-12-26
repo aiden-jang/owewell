@@ -1,3 +1,7 @@
+# Windows may check these symlinks out as plain paths. CONVENTIONS.md is checked directly.
+AGENTS.md
+CLAUDE.md
+
 # Generated lockfile and applied SQL migrations.
 pnpm-lock.yaml
 packages/api/migrations/*.sql

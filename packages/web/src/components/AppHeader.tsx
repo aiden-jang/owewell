@@ -31,7 +31,7 @@ export function AppHeader({ spendingGroup }: { spendingGroup?: string | undefine
               )}
             </nav>
             <div className="site-account">
-              <a href={accountUrl} className="account-link" aria-label="Account">
+              <a href={accountUrl} className="account-link" aria-label={`${user.displayName} account`}>
                 <Avatar name={user.displayName} size="sm" />
                 <span className="truncate">{user.displayName}</span>
               </a>

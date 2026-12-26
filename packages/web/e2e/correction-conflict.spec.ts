@@ -1,8 +1,7 @@
 import { expect, expectNoHorizontalOverflow, test, type Page } from './fixtures';
 import { dinner, queuedKinds, read } from './ledger-fixtures';
-import { PREVIEW_PORT } from './servers';
 
-test.use({ baseURL: `http://localhost:${PREVIEW_PORT}` });
+test.use({ serviceWorkers: 'allow' });
 
 async function openCorrection(page: Page) {
   await page.getByText('One saved change needs attention', { exact: true }).click();
@@ -60,7 +59,7 @@ test('a correction already sent to the ledger does not become a conflict after r
   page.once('dialog', (dialog) => void dialog.accept());
   await page.reload();
   await expect.poll(() => queuedKinds(page)).toEqual([]);
-  await expect(page.getByRole('button', { name: /Pizza and dip,.*See details/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Pizza and dip .*See details/ })).toBeVisible();
   const { expenses } = await read(page, path + '/expenses');
   expect(expenses).toHaveLength(2);
   expect(expenses).toEqual(

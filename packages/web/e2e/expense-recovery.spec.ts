@@ -72,7 +72,7 @@ test('a restored expense edit cannot overwrite a newer ledger version', async ({
   const { path, url, personId, expense } = await dinner(page, []);
   await page.goto(url);
   const openEditor = async (description: string) => {
-    await page.getByRole('button', { name: new RegExp(`^${description}, .*See details`) }).click();
+    await page.getByRole('button', { name: new RegExp(`^${description} .*See details`) }).click();
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     return page.getByRole('dialog', { name: 'Edit expense', exact: true });
   };

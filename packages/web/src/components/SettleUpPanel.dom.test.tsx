@@ -155,7 +155,7 @@ describe('the row after a pay link is opened', () => {
 describe('the nudge', () => {
   it('opens on the row that was clicked, not every row', async () => {
     const user = await open();
-    await user.click(within(rowFor('Cara')).getByRole('button', { name: 'Nudge' }));
+    await user.click(within(rowFor('Cara')).getByRole('button', { name: 'Nudge Cara' }));
     expect(within(rowFor('Cara')).getByText('Make it sound like you')).toBeInTheDocument();
     expect(within(rowFor('Bob')).queryByText('Make it sound like you')).not.toBeInTheDocument();
   });
@@ -163,7 +163,7 @@ describe('the nudge', () => {
   it('rewrites the reminder when the tone changes', async () => {
     const user = await open([BOB_PAYS]);
     const row = rowFor('Bob');
-    await user.click(within(row).getByRole('button', { name: 'Nudge' }));
+    await user.click(within(row).getByRole('button', { name: 'Nudge Bob' }));
     const gentle = within(row).getByText(/\$30\.00/, { selector: 'p.whitespace-pre-line' }).textContent;
 
     await user.click(within(row).getByRole('button', { name: 'playful' }));
@@ -176,13 +176,13 @@ describe('the nudge', () => {
 describe('the order of the list', () => {
   it('copies a chat-ready payment plan in the displayed order', async () => {
     const user = await open([CARA_PAYS, BOB_PAYS]);
-    await user.click(screen.getByRole('button', { name: 'Share settle-up plan' }));
+    await user.click(screen.getByRole('button', { name: 'Share plan' }));
     expect(await navigator.clipboard.readText()).toBe(
       'Hey everyone! Here’s what’s left to settle for Tahoe.\n\n' +
         '• Bob pays Alice $30.00\n• Cara pays Alice $10.00\n\n' +
         '$40.00 remaining in total. Once you’ve paid, please record it in owewell.',
     );
-    expect(screen.getByRole('button', { name: 'Settle-up plan copied' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Plan copied' })).toBeVisible();
   });
 
   /*

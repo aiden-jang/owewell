@@ -153,11 +153,11 @@ function Overview({ entries, total, context, data, count }: Summary & { count: n
             <button
               type="button"
               key={d.date}
-              aria-label={spendingDayLabel(d.date) + ', ' + fmt(d.cents)}
+              aria-description={spendingDayLabel(d.date)}
               aria-pressed={selected === d}
               onClick={() => select(d === selected ? null : d.date)}
             >
-              <b>{fmt(d.cents)}</b>
+              <b>{fmt(d.cents)}</b>{' '}
               <span className="bar-track">
                 <span className="bar-value" style={{ height: (100 * d.cents) / peak + '%' }} />
               </span>

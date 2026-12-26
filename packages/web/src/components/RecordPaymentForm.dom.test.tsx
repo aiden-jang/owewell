@@ -52,6 +52,9 @@ describe('the amount field', () => {
       />,
     );
     const preset = screen.getByRole('button', { name: /Bob pays Alice.*40\.00/ });
+    expect(screen.getByLabelText('Who paid')).toHaveValue('b');
+    expect(screen.getByLabelText('Paid to')).toHaveValue('a');
+    expect(screen.getByLabelText('Amount')).toHaveValue('');
     await user.click(preset);
     expect(screen.getByLabelText('Who paid')).toHaveValue('b');
     expect(screen.getByLabelText('Paid to')).toHaveValue('a');

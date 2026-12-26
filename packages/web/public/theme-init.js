@@ -3,7 +3,7 @@
   var stored = null;
   try {
     stored = localStorage.getItem('owewell:theme');
-  } catch (e) {
+  } catch {
     // The device preference remains available when storage is blocked.
   }
   try {
@@ -21,7 +21,7 @@
         m.removeAttribute('media');
       });
     }
-  } catch (e) {
+  } catch {
     /* Private mode, or no matchMedia. The stylesheet's own default still applies. */
   }
 })();

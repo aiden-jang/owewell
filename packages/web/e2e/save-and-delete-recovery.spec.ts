@@ -26,7 +26,7 @@ function splitCard(page: Page, amount: string) {
 
 async function openExpense(page: Page, groupId: string, name: string) {
   await page.goto(`/groups/${groupId}`);
-  await page.getByRole('button', { name: new RegExp(`${name}, .*See details`) }).click();
+  await page.getByRole('button', { name: new RegExp(`${name} .*See details`) }).click();
   return page.getByRole('dialog', { name, exact: true });
 }
 

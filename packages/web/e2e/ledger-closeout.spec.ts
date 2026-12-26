@@ -7,7 +7,7 @@ async function openMembers(page: Page) {
 }
 
 async function queueDelete(page: Page) {
-  await page.getByRole('button', { name: /Dinner, .*See details/ }).click();
+  await page.getByRole('button', { name: /Dinner .*See details/ }).click();
   await page.context().setOffline(true);
   await page
     .getByRole('dialog', { name: 'Dinner', exact: true })

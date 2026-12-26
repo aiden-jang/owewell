@@ -6,7 +6,7 @@ import { QuickSplitDraftNotice } from '../components/QuickSplitDraftNotice';
 import { SplitIntro } from '../components/SplitIntro';
 import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Money } from '@owewell/shared';
+import { Money, participantLabels } from '@owewell/shared';
 import { useAuth } from '../auth/AuthContext';
 import { PublicHeader } from '../components/PublicHeader';
 import { QUICK_SPLIT_LIMITS } from '@owewell/core';
@@ -70,7 +70,15 @@ export function QuickSplitPage(): ReactNode {
   const itemCount = items.filter((item) => item.amount.trim()).length;
   const overItemLimit = itemCount > QUICK_SPLIT_LIMITS.items;
 
-  const nameById = (id: string): string => people.find((p) => p.id === id)?.name.trim() || 'Someone';
+  const labels = participantLabels(
+    named.map(({ id, name }, index) => ({
+      userId: id,
+      displayName: name.trim() === 'You' && id !== effectiveYouId ? 'Person ' + (index + 1) : name.trim(),
+    })),
+  );
+  const nameById = (id: string): string => labels.get(id) ?? 'Someone';
+  const labeledPeople = named.map((p) => ({ ...p, name: nameById(p.id) }));
+
   function summaryText(): string {
     const title = items.find((i) => i.description.trim())?.description.trim() ?? 'Split';
     const lines = [`${title} · ${Money.fromCents(grandTotal).format()}`, ''];
@@ -78,7 +86,7 @@ export function QuickSplitPage(): ReactNode {
       const from = nameById(t.fromUserId);
       const to = nameById(t.toUserId);
       lines.push(
-        `${from} ${from === 'You' ? 'owe' : 'owes'} ${to === 'You' ? 'you' : to} ${Money.fromCents(t.amountCents).format()}`,
+        `${from === 'You' ? 'I owe' : from + ' owes'} ${to === 'You' ? 'me' : to} ${Money.fromCents(t.amountCents).format()}`,
       );
     }
     if (transfers?.length === 0) lines.push('All settled up. Nobody owes anybody.');
@@ -152,7 +160,7 @@ export function QuickSplitPage(): ReactNode {
                   item={item}
                   index={index}
                   itemCount={items.length}
-                  named={named}
+                  named={labeledPeople}
                   splitPayers={splitPayers}
                   effectivePayerId={effectivePayerId}
                   onUpdate={updateItem}
@@ -218,7 +226,7 @@ export function QuickSplitPage(): ReactNode {
                 >
                   {named.map((person) => (
                     <option key={person.id} value={person.id}>
-                      {person.name.trim()}
+                      {nameById(person.id)}
                     </option>
                   ))}
                 </SelectField>
@@ -245,7 +253,7 @@ export function QuickSplitPage(): ReactNode {
                   >
                     {named.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.name.trim()}
+                        {nameById(p.id)}
                       </option>
                     ))}
                   </SelectField>

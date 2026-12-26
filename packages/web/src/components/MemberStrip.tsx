@@ -27,7 +27,7 @@ export function MemberStrip({
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${members.length} ${members.length === 1 ? 'member' : 'members'}. Open the member list.`}
+      aria-label={`${members.length} ${members.length === 1 ? 'member' : 'members'}. Open the member list. ${rest > 0 ? `+${rest} ` : ''}${label}`}
       className="tap group balance-members"
     >
       <span className="flex -space-x-1.5">
@@ -41,7 +41,7 @@ export function MemberStrip({
             +{rest}
           </span>
         )}
-      </span>
+      </span>{' '}
       <span className="text-xs font-medium text-muted transition group-hover:text-ink">{label}</span>
     </button>
   );

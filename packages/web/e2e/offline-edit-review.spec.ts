@@ -1,12 +1,11 @@
 import { expect, expectNoHorizontalOverflow, test, type Page } from './fixtures';
 import { dinner, queuedKinds, read } from './ledger-fixtures';
-import { PREVIEW_PORT } from './servers';
 
-test.use({ baseURL: `http://localhost:${PREVIEW_PORT}` });
+test.use({ serviceWorkers: 'allow' });
 
 async function editDinner(page: Page, url: string, itemized = false) {
   await page.goto(url);
-  await page.getByRole('button', { name: /^Dinner, .*See details/ }).click();
+  await page.getByRole('button', { name: /^Dinner .*See details/ }).click();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
   return page.getByRole('dialog', { name: itemized ? 'Edit receipt' : 'Edit expense', exact: true });
 }
@@ -70,7 +69,7 @@ for (const format of ['expense', 'receipt'] as const) {
     await page.getByRole('button', { name: 'Try again', exact: true }).click();
     await expect.poll(() => queuedKinds(page)).toEqual([]);
     await expect(getConflict(page)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Dinner and drinks,.*See details/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Dinner and drinks .*See details/ })).toBeVisible();
     expect(await ledger()).toEqual(saved);
   });
 }
@@ -138,7 +137,7 @@ test('a split-only conflict shows shares and closes when another tab decides', a
     page.getByText('This saved change was handled in another tab.', { exact: true }),
   ).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('button', { name: /^Dinner, .*See details/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Dinner .*See details/ })).toBeVisible();
   await expect(getConflict(page)).toHaveCount(0);
   const after = (await read(page, path + '/expenses')).expenses[0];
   expect(after).toEqual(latest);

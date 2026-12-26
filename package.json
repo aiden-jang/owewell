@@ -7,7 +7,7 @@
   "engines": {
     "node": "^22.22.2 || ^24.13.0 || >=26.0.0"
   },
-  "packageManager": "pnpm@9.15.0",
+  "packageManager": "pnpm@10.34.10",
   "scripts": {
     "dev:api": "pnpm --filter @owewell/api dev",
     "dev:web": "pnpm --filter @owewell/web dev",
@@ -15,7 +15,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "e2e": "pnpm --filter @owewell/web run e2e",
-    "lint": "eslint . --ext .ts,.tsx",
+    "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "dead-classes": "pnpm --filter @owewell/web dead-classes",
@@ -32,18 +32,18 @@
     "verify:core": "pnpm run security:check && pnpm run gates && pnpm run size && pnpm run css-vars && pnpm run comments && pnpm run check:docs && pnpm run knip && pnpm run typecheck && pnpm run lint && pnpm run format:check && pnpm run build && pnpm run dead-classes && pnpm run test"
   },
   "devDependencies": {
-    "@typescript-eslint/eslint-plugin": "^8.72.0",
-    "@typescript-eslint/parser": "^8.72.0",
-    "eslint": "^8.57.1",
-    "eslint-plugin-react-hooks": "^4.6.2",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.0.0",
     "knip": "^6.42.1",
     "prettier": "^3.9.10",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0"
   },
   "pnpm": {
     "overrides": {
       "cross-spawn@>=7 <7.1.1": "^7.1.1",
-      "file-entry-cache@6>flat-cache": "^4.0.1",
       "minimatch@<11.0.8": "^11.0.8",
       "ws@>=8 <8.23.0": "^8.23.0"
     }

@@ -77,8 +77,10 @@ export function RecordPaymentForm({
     [members, balances],
   );
   const memberOf = (id: string): PaymentParty | undefined => parties.find((party) => party.userId === id);
-  const firstFrom = preset?.fromUserId ?? defaultFromId ?? parties[0]?.userId ?? '';
-  const firstTo = preset?.toUserId ?? parties.find((party) => party.userId !== firstFrom)?.userId ?? '';
+  const initialParties = preset ?? (suggestions.length === 1 ? suggestions[0] : undefined);
+  const firstFrom = initialParties?.fromUserId ?? defaultFromId ?? parties[0]?.userId ?? '';
+  const firstTo =
+    initialParties?.toUserId ?? parties.find((party) => party.userId !== firstFrom)?.userId ?? '';
   const [fromUserId, setFromUserId] = useState(firstFrom);
   const [toUserId, setToUserId] = useState(firstTo);
   const [amount, setAmount] = useState('');
