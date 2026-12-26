@@ -1,8 +1,8 @@
-import { expect, signIn, test } from './fixtures';
+import { setupLedger, expect, signIn, test } from './fixtures';
 
 test('a large ledger stays bounded on screen and prints its complete history', async ({ page }) => {
   await signIn(page);
-  const response = await page.request.post('/api/groups', { data: { name: 'Large ledger check' } });
+  const response = await setupLedger(page).post('/api/groups', { data: { name: 'Large ledger check' } });
   expect(response.ok()).toBe(true);
   const { group } = await response.json();
   const payerId = group.members[0].userId as string;

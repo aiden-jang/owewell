@@ -1,4 +1,4 @@
-import { expect, expectNoHorizontalOverflow, test, type Page } from './fixtures';
+import { setupLedger, expect, expectNoHorizontalOverflow, test, type Page } from './fixtures';
 import { dinner, queuedKinds, read } from './ledger-fixtures';
 
 test.use({ serviceWorkers: 'allow' });
@@ -21,7 +21,7 @@ for (const format of ['expense', 'receipt'] as const) {
     const itemized = format === 'receipt';
     const endpoint = `${path}/expenses/${expense.id}${itemized ? '/itemized' : ''}`;
     if (itemized) {
-      const response = await page.request.put(endpoint, {
+      const response = await setupLedger(page).put(endpoint, {
         data: {
           description: 'Dinner',
           payerId: personId,
@@ -88,7 +88,7 @@ test('a split-only conflict shows shares and closes when another tab decides', a
   await form.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(form).toHaveCount(0);
   await expect.poll(() => queuedKinds(page)).toEqual(['edit']);
-  const update = await page.request.put(`${path}/expenses/${expense.id}`, {
+  const update = await setupLedger(page).put(`${path}/expenses/${expense.id}`, {
     data: {
       description: 'Dinner',
       amountCents: 4000,

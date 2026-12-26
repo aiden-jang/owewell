@@ -1,4 +1,4 @@
-import { expect, expectNoHorizontalOverflow, signIn, test } from './fixtures';
+import { setupLedger, fixtureSession, expect, expectNoHorizontalOverflow, signIn, test } from './fixtures';
 import { dinner, openBalances, read, record, share } from './ledger-fixtures';
 
 test('an invite address requests review and a seat is claimed only after a deliberate click', async ({
@@ -35,16 +35,13 @@ test('a stale tab cannot archive a group under the new account', async ({
   const token = await share(page, path);
   const other = await browser.newContext({ baseURL });
   try {
-    const cookie = {
-      name: 'platform_session',
-      value: `e2e-${crypto.randomUUID()}`,
-      domain: 'localhost',
-      path: '/',
-    };
-    await other.addCookies([cookie]);
+    await signIn(await other.newPage());
+    const cookie = await fixtureSession(other);
     const otherId = (await (await other.request.get('/api/me')).json()).personId;
     expect(otherId).not.toBe(personId);
-    const claim = await other.request.post(`/api/shared/${token}/claim`, { data: { personId: guestIds[0] } });
+    const claim = await setupLedger(other).post(`/api/shared/${token}/claim`, {
+      data: { personId: guestIds[0] },
+    });
     expect(claim.ok()).toBe(true);
     await page.goto(url);
     await expect(page.getByRole('heading', { name: 'Dinner group', exact: true })).toBeVisible();

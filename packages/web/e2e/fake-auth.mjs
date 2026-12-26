@@ -1,23 +1,58 @@
-/*
- * Stands in for the shared auth service during e2e.
- *
- * The session is checked by the Worker, not the browser, so Playwright cannot intercept it the way
- * it intercepts a fetch from the page. Pointing AUTH_URL here is the only seam. Anyone holding a
- * session cookie gets its own test person; the tests cover owewell's screens, not sign-in.
- */
-import { createServer } from 'node:http';
+// Only Playwright loads this entrypoint. The local HTTP proxy uses a test cookie and
+// the real Worker receives HTTPS requests with the same cookie names as production.
+import app from '../../api/src/index.ts';
+export { GroupRoom } from '../../api/src/index.ts';
 
-const PORT = Number(process.env.FAKE_AUTH_PORT ?? 34199);
-const USER = { id: 'e2e-user', email: 'e2e@example.com', displayName: 'Robin' };
+const appOrigin = 'https://owewell.aidenjang.com';
+const previewOrigin = 'http://localhost:30002';
+const users = new Map();
+const opaque = () => (crypto.randomUUID() + crypto.randomUUID()).replaceAll('-', '').slice(0, 43);
 
-createServer((req, res) => {
-  if (req.url?.startsWith('/auth/me')) {
-    const caller = /(?:^|;\s*)platform_session=([^;]+)/.exec(req.headers.cookie ?? '')?.[1];
-    const signedIn = !!caller;
-    res.writeHead(signedIn ? 200 : 401, { 'content-type': 'application/json' });
-    const user = { ...USER, id: caller === 'e2e' ? USER.id : `${caller}-user` };
-    res.end(JSON.stringify(signedIn ? { user } : {}));
-    return;
-  }
-  res.writeHead(404).end();
-}).listen(PORT, () => console.log(`fake auth on ${PORT}`));
+const accounts = {
+  async fetch(request) {
+    const { token, clientId } = await request.json();
+    if (clientId !== 'owewell') return Response.json({ error: 'INVALID_CLIENT' }, { status: 403 });
+    const path = new URL(request.url).pathname;
+    if (path === '/begin') return Response.json({ request: opaque() });
+    if (path === '/revoke') {
+      users.delete(token);
+      return Response.json({ ok: true });
+    }
+    const user = users.get(token);
+    if (path !== '/resolve' || !user) return Response.json({ error: 'INVALID_SESSION' }, { status: 401 });
+    return Response.json({ user });
+  },
+};
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.pathname === '/auth/test/session' && request.method === 'POST') {
+      const token = opaque();
+      users.set(token, {
+        id: crypto.randomUUID(),
+        displayName: 'Robin',
+        email: 'e2e@example.test',
+        emailVerified: true,
+      });
+      return Response.json(
+        { ok: true },
+        { headers: { 'Set-Cookie': 'owewell_fixture=' + token + '; HttpOnly; Path=/; SameSite=Lax' } },
+      );
+    }
+    const req = new Request(appOrigin + url.pathname + url.search, request);
+    if (req.headers.get('origin') === previewOrigin) req.headers.set('origin', appOrigin);
+    const token = /(?:^|;\s*)owewell_fixture=([^;]+)/.exec(req.headers.get('cookie') ?? '')?.[1];
+    req.headers.delete('cookie');
+    if (token) req.headers.set('cookie', '__Host-owewell-session=' + token);
+    const result = await app.fetch(
+      req,
+      { ...env, AUTH_URL: 'https://accounts.aidenjang.com', APP_SESSIONS: 'isolated', ACCOUNTS: accounts },
+      ctx,
+    );
+    if (url.pathname !== '/auth/logout' || !result.ok) return result;
+    const headers = new Headers(result.headers);
+    headers.set('Set-Cookie', 'owewell_fixture=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax');
+    return new Response(result.body, { status: result.status, headers });
+  },
+};

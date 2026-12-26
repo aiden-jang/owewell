@@ -34,7 +34,9 @@ pnpm run dev:web
 
 Open [the local calculator](http://localhost:30001). Vite proxies API calls to the
 [local Worker](http://localhost:34200/health). For manual sign-in, run the
-[Accounts service](https://github.com/aiden-jang/auth) on port 34100.
+[Accounts service](https://github.com/aiden-jang/auth) on port 34100 in legacy mode.
+See the [session rollout guide](DEPLOY.md#app-session-rollout) for isolated sign-in,
+account switching, local logout and rollback.
 
 ## Verify
 

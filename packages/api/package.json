@@ -13,7 +13,7 @@
     "deploy:assets": "wrangler d1 migrations apply owewell --remote && wrangler deploy"
   },
   "dependencies": {
-    "@aidenjang/auth-client": "^0.2.0",
+    "@aidenjang/auth-client": "file:../../vendor/aidenjang-auth-client-0.3.0.tgz",
     "@owewell/core": "workspace:*",
     "@owewell/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",

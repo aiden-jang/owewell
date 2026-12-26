@@ -1,4 +1,4 @@
-import { expect, expectNoHorizontalOverflow, signIn, test } from './fixtures';
+import { setupLedger, fixtureSession, expect, expectNoHorizontalOverflow, signIn, test } from './fixtures';
 import { dinner, read } from './ledger-fixtures';
 
 for (const mode of ['total', 'receipt'] as const) {
@@ -7,7 +7,7 @@ for (const mode of ['total', 'receipt'] as const) {
     context,
   }, info) => {
     const { path, url, personId } = await dinner(page, [], 'Account switch dinner');
-    const session = (await context.cookies()).find((cookie) => cookie.name === 'platform_session')!;
+    const session = await fixtureSession(context);
     const other = await context.newPage();
     await other.goto('/split');
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: mode === 'receipt' ? 'dark' : 'light' });
@@ -82,7 +82,7 @@ test('a restored expense edit cannot overwrite a newer ledger version', async ({
 
   const second = await context.newPage();
   const endpoint = `${path}/expenses/${expense.id}`;
-  const change = await second.request.put(endpoint, {
+  const change = await setupLedger(second).put(endpoint, {
     data: {
       description: 'Newer dinner',
       amountCents: 3000,

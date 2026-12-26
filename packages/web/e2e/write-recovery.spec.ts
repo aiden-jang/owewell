@@ -1,5 +1,5 @@
 import { openBalances } from './ledger-fixtures';
-import { expect, expectNoHorizontalOverflow, signIn, test, type Page } from './fixtures';
+import { setupLedger, expect, expectNoHorizontalOverflow, signIn, test, type Page } from './fixtures';
 
 async function read(page: Page, path: string) {
   const response = await page.request.get(path);
@@ -10,7 +10,7 @@ async function read(page: Page, path: string) {
 async function dinner(page: Page, withSam = false, description = 'Dinner') {
   await signIn(page);
   const { personId } = await read(page, '/api/me');
-  const response = await page.request.post('/api/groups', { data: { name: 'Dinner group' } });
+  const response = await setupLedger(page).post('/api/groups', { data: { name: 'Dinner group' } });
   expect(response.ok()).toBe(true);
   const { group } = await response.json();
   const url = `/groups/${group.id}`;
@@ -18,13 +18,13 @@ async function dinner(page: Page, withSam = false, description = 'Dinner') {
   const participants = [{ userId: personId }];
   let samId: string | undefined;
   if (withSam) {
-    const added = await page.request.post(path + '/members', { data: { name: 'Sam' } });
+    const added = await setupLedger(page).post(path + '/members', { data: { name: 'Sam' } });
     expect(added.ok()).toBe(true);
     const { member } = await added.json();
     samId = member.userId as string;
     participants.push({ userId: samId });
   }
-  const created = await page.request.post(path + '/expenses', {
+  const created = await setupLedger(page).post(path + '/expenses', {
     data: { description, amountCents: 4000, payerId: personId, participants, splitMethod: 'EQUAL' },
   });
   expect(created.ok()).toBe(true);
@@ -80,7 +80,7 @@ test('a queued suggestion checks the current ledger after reconnect and reload',
   await confirm.click();
   await expect.poll(() => queuedKinds(page)).toEqual(['settlement']);
 
-  const paid = await second.request.post(path + '/settlements', {
+  const paid = await setupLedger(second).post(path + '/settlements', {
     data: { fromUserId: samId, toUserId: personId, amountCents: 2000, method: 'cash' },
   });
   expect(paid.ok()).toBe(true);

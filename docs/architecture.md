@@ -43,9 +43,25 @@ history, while later spending remains allowed. Payments may be partial or exceed
 a suggested amount. Itemized payer credits and participant debits must agree.
 These rules are recorded in [Repository conventions](../CONVENTIONS.md).
 
-The Accounts service owns users and sessions. The Worker validates the session
-and resolves an app-local person before authenticated routes. Placeholder seats
-can be claimed through a share token. Public summaries remain read-only.
+The Accounts service owns users and sessions. The [deployment configuration](../DEPLOY.md#app-session-rollout)
+selects the legacy identity lookup or a private Worker binding. Isolated mode accepts
+only the host-only `__Host-owewell-session` cookie. The Worker asks Accounts on every
+protected request and socket upgrade. An unavailable result blocks private access and
+keeps queued work on the device. A missing binding never triggers legacy validation.
+
+The browser chooses sign-in explicitly. A same-origin POST to `/auth/start` keeps
+the validated destination with Owewell, including invitation tokens and fragments.
+Accounts receives an opaque transaction reference. The `/auth/callback` handler checks
+the browser state and exchanges a one-use code privately before returning to the local
+page. In legacy mode the same tab holds the destination and restores it with a one-use
+marker. The service worker bypasses authentication routes.
+
+Owewell maps the verified account to a local person. The client supplies this person's
+ID as `X-Owewell-Actor` for isolated writes. The Worker rejects a missing or mismatched
+owner before touching the ledger. An invitation never claims a seat automatically.
+The person reviews the target account before choosing a seat or saving a pending split.
+Public summaries remain read-only. Local logout revokes the app session via
+`/auth/logout`. Accounts separately confirms browser-wide sign-out.
 
 `GroupRoom` is a Durable Object notification bus. Authorized sockets receive a
 change notice; clients refetch the ledger. D1 remains the durable source of truth.

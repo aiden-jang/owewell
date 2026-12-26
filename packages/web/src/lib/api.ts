@@ -1,11 +1,7 @@
 // Callers pass resource paths such as /groups. Both the Worker and local Vite proxy serve
 // the current /api prefix; the Worker also retains /owewell for cached clients.
 export const API_BASE = import.meta.env.VITE_API_URL ?? '/api';
-// The shared auth service (login/logout/account pages + session). Sign-in and sign-out are
-// full-page redirects here; the browser never fetches it cross-origin (identity comes from
-// the same-origin /api/me instead). In dev the auth Worker serves the login UI + API from
-// one origin on :34100 (wrangler dev), so default there rather than sending local logins to
-// production. VITE_AUTH_URL overrides either way.
+// The browser navigates to Accounts, while session checks always use Owewell’s API.
 export const AUTH_ORIGIN =
   import.meta.env.VITE_AUTH_URL ??
   (import.meta.env.DEV ? 'http://localhost:34100' : 'https://accounts.aidenjang.com');

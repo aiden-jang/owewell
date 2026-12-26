@@ -3,7 +3,7 @@ import { handleApiError } from './apiErrors.js';
 import { registerGroupRoutes } from './groupRoutes.js';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { resolveSession } from '@aidenjang/auth-client';
+import { sessionFor, sessionRoutes } from './sessions.js';
 import { harden } from './harden.js';
 import { looksLikeShareToken } from './shareToken.js';
 import { perIp } from './rateLimit.js';
@@ -31,6 +31,7 @@ const api = new Hono<{ Bindings: Env; Variables: Vars }>();
 
 // Security headers on every response + a same-origin CSRF guard on state-changing requests.
 // The GET WebSocket upgrade for realtime is a safe method, so it passes through untouched.
+app.use('/auth/*', noStore());
 app.use('*', harden());
 
 // API responses depend on the caller and must never be cached, including signed-out responses.
@@ -64,9 +65,11 @@ app.use('*', async (c, next) => {
   await next();
   // Both API prefixes, or this overwrites the no-store that noStore() just set and makes
   // per-user responses cacheable again.
-  if (isApiPath(c.req.path) || c.req.path === '/health') return;
+  if (c.req.path.startsWith('/auth/') || isApiPath(c.req.path) || c.req.path === '/health') return;
   c.header('Cache-Control', IMMUTABLE.test(c.req.path) ? 'public, max-age=31536000, immutable' : 'no-cache');
 });
+
+app.route('/auth', sessionRoutes);
 
 app.all('/api/analytics', (c) => handleAnalytics(c.req.raw, c.env));
 
@@ -74,16 +77,18 @@ app.get('/health', (c) => c.json({ status: 'ok', service: 'owewell' }));
 
 // Signed-out visitors can still split bills. Keep session discovery before the auth guard.
 api.get('/me', async (c) => {
-  const session = await resolveSession(c.req.raw, c.env.AUTH_URL);
+  const session = await sessionFor(c.req.raw, c.env);
   if (session.state === 'unavailable') {
     return c.json({ error: 'AUTH_UNAVAILABLE' }, 503, { 'Retry-After': '30' });
   }
-  if (session.state === 'signed-out') return c.json({ user: null });
+  const mode = c.env.APP_SESSIONS === 'isolated' ? { sessionMode: 'isolated' } : {};
+  if (session.state === 'signed-out') return c.json({ user: null, ...mode });
   const user = session.user;
   const person = await getOrCreatePerson(createDb(c.env), user);
   return c.json({
     user: { id: user.id, email: user.email, displayName: user.displayName },
     personId: person.id,
+    ...mode,
   });
 });
 
@@ -103,7 +108,7 @@ api.get(
 
 // Resolve the signed-in user to a local person before handling private routes.
 api.use('*', async (c, next) => {
-  const session = await resolveSession(c.req.raw, c.env.AUTH_URL);
+  const session = await sessionFor(c.req.raw, c.env);
   // 503, not 401. A 401 tells a signed-in caller they are signed out, and the web app answers
   // that by clearing the user it holds, so an auth hiccup logs people out of their own groups.
   if (session.state === 'unavailable') {
@@ -112,7 +117,10 @@ api.use('*', async (c, next) => {
   if (session.state === 'signed-out') return c.json({ error: 'UNAUTHENTICATED' }, 401);
   const person = await getOrCreatePerson(createDb(c.env), session.user);
   const expectedActor = c.req.header('X-Owewell-Actor');
-  if (expectedActor && expectedActor !== person.id) return c.json({ error: 'ACCOUNT_CHANGED' }, 401);
+  const isolatedWrite =
+    c.env.APP_SESSIONS === 'isolated' && !['GET', 'HEAD', 'OPTIONS'].includes(c.req.method);
+  if ((expectedActor || isolatedWrite) && expectedActor !== person.id)
+    return c.json({ error: 'ACCOUNT_CHANGED' }, 401);
   c.set('person', person);
   await next();
 });

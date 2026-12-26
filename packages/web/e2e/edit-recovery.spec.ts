@@ -1,4 +1,4 @@
-import { expect, expectNoHorizontalOverflow, signIn, test } from './fixtures';
+import { setupLedger, expect, expectNoHorizontalOverflow, signIn, test } from './fixtures';
 
 test('competing calculator edits stay recoverable from either tab and after closing a tab', async ({
   page,
@@ -60,7 +60,7 @@ test('an offline edit requires a fresh decision if the ledger changes during rev
   const session = await page.request.get('/api/me');
   expect(session.ok()).toBe(true);
   const { personId } = await session.json();
-  const created = await page.request.post('/api/groups', { data: { name: 'Offline edit review' } });
+  const created = await setupLedger(page).post('/api/groups', { data: { name: 'Offline edit review' } });
   expect(created.ok()).toBe(true);
   const { group } = await created.json();
   const endpoint = `/api/groups/${group.id}/expenses`;
@@ -71,13 +71,13 @@ test('an offline edit requires a fresh decision if the ledger changes during rev
     participants: [{ userId: personId }],
     splitMethod: 'EQUAL',
   };
-  const expense = await page.request.post(endpoint, { data: payload });
+  const expense = await setupLedger(page).post(endpoint, { data: payload });
   expect(expense.ok()).toBe(true);
   const { id, version } = (await expense.json()).expense;
   const editor = await context.newPage();
   await editor.goto('/split');
   const changeLedger = async (description: string, amountCents: number, expectedVersion: number) => {
-    const update = await editor.request.put(`${endpoint}/${id}`, {
+    const update = await setupLedger(editor).put(`${endpoint}/${id}`, {
       data: { ...payload, description, amountCents, expectedVersion },
     });
     expect(update.ok()).toBe(true);

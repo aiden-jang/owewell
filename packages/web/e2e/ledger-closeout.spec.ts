@@ -1,4 +1,4 @@
-import { expect, expectNoHorizontalOverflow, signIn, test, type Page } from './fixtures';
+import { setupLedger, expect, expectNoHorizontalOverflow, signIn, test, type Page } from './fixtures';
 import { confirmPayment, dinner, openBalances, queuedKinds, read, record } from './ledger-fixtures';
 
 async function openMembers(page: Page) {
@@ -20,7 +20,7 @@ test('adding a member preserves settled history and can retry after a lost respo
   page,
 }) => {
   const { path, url, expense, personId, guestIds } = await dinner(page);
-  const payment = await page.request.post(path + '/settlements', {
+  const payment = await setupLedger(page).post(path + '/settlements', {
     data: { fromUserId: guestIds[0], toUserId: personId, amountCents: 2000, method: 'cash' },
   });
   expect(payment.ok()).toBe(true);
@@ -61,7 +61,7 @@ test('adding someone to an open bill forces a queued delete to review the new sh
   const { path, url, expense } = await dinner(page);
   await page.goto(url);
   await queueDelete(page);
-  expect((await page.request.post(path + '/members', { data: { name: 'Taylor' } })).ok()).toBe(true);
+  expect((await setupLedger(page).post(path + '/members', { data: { name: 'Taylor' } })).ok()).toBe(true);
   const updated = (await read(page, path + '/expenses')).expenses[0];
   expect(updated.version).toBe(expense.version + 1);
   expect(updated.splits).toHaveLength(3);
@@ -78,7 +78,7 @@ test('older queued payments stop for review even when a matching payment is alre
 }) => {
   const { path, url, personId, guestIds } = await dinner(page);
   const payment = { fromUserId: guestIds[0], toUserId: personId, amountCents: 2000, method: 'cash' };
-  expect((await page.request.post(path + '/settlements', { data: payment })).ok()).toBe(true);
+  expect((await setupLedger(page).post(path + '/settlements', { data: payment })).ok()).toBe(true);
   await page.goto('/split');
   const clientId = crypto.randomUUID();
   await page.evaluate((entry) => localStorage.setItem('owewell:outbox', JSON.stringify([entry])), {
@@ -110,7 +110,7 @@ test('a stale suggestion stops blocking manual recording after reconnect', async
   await expect.poll(() => queuedKinds(page)).toEqual(['settlement']);
   expect(
     (
-      await page.request.post(path + '/expenses', {
+      await setupLedger(page).post(path + '/expenses', {
         data: {
           description: 'My coffee',
           amountCents: 500,
@@ -226,11 +226,11 @@ test('a returning dashboard refreshes balances changed in another tab', async ({
 
 test('dashboard Undo identifies two older pending deletions by group', async ({ page }) => {
   const { path, url, expense, personId } = await dinner(page, [], 'Dinner party');
-  const second = await page.request.post('/api/groups', { data: { name: 'Weekend trip' } });
+  const second = await setupLedger(page).post('/api/groups', { data: { name: 'Weekend trip' } });
   expect(second.ok()).toBe(true);
   const { group } = await second.json();
   const secondPath = `/api/groups/${group.id}/expenses`;
-  const saved = await page.request.post(secondPath, {
+  const saved = await setupLedger(page).post(secondPath, {
     data: {
       description: 'Dinner',
       amountCents: 8700,

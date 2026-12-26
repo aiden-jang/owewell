@@ -1,6 +1,6 @@
 import { openBalances } from './ledger-fixtures';
 import { mkdir } from 'node:fs/promises';
-import { expectNoHorizontalOverflow, expect, signIn, test, type Page } from './fixtures';
+import { setupLedger, expectNoHorizontalOverflow, expect, signIn, test, type Page } from './fixtures';
 
 /*
  * One person's path through owewell, in a real browser against the real Worker and a real D1.
@@ -201,7 +201,7 @@ test.describe('from an empty account to a balance', () => {
 
 test('group settings remain usable with long names and dark mode', async ({ page }) => {
   await signIn(page);
-  const earlierGroup = await page.request.post('/api/groups', {
+  const earlierGroup = await setupLedger(page).post('/api/groups', {
     data: { name: `Earlier settings group ${Date.now()}` },
   });
   expect(earlierGroup.ok()).toBe(true);
@@ -416,7 +416,7 @@ test('unfinished work survives sign-in failures and offline payments', async ({ 
   const recovery = page.getByRole('link', { name: 'Sign in again (opens a new tab)' });
   await expect(recovery).toBeVisible();
   await expect(recovery).toHaveAttribute('target', '_blank');
-  await expect(recovery).toHaveAttribute('href', /return_to=.*groups/);
+  await expect(recovery).toHaveAttribute('href', /^\/sign-in#return_to=.*groups/);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await recovery.evaluate((link) => link.scrollIntoView({ block: 'center' }));

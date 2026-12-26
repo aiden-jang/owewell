@@ -1,4 +1,4 @@
-import { expect, signIn, test } from './fixtures';
+import { setupLedger, expect, signIn, test } from './fixtures';
 
 test('illustrated group ideas fill only the name and return keyboard focus without creating a group', async ({
   page,
@@ -44,7 +44,7 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
     await signIn(page);
-    const created = await page.request.post('/api/groups', { data: { name: 'Weekend away' } });
+    const created = await setupLedger(page).post('/api/groups', { data: { name: 'Weekend away' } });
     expect(created.ok()).toBe(true);
     await page.goto('/');
     const row = page.getByRole('link', { name: /Weekend away/ });

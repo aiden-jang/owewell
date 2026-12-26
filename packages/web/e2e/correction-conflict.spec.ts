@@ -1,4 +1,4 @@
-import { expect, expectNoHorizontalOverflow, test, type Page } from './fixtures';
+import { setupLedger, expect, expectNoHorizontalOverflow, test, type Page } from './fixtures';
 import { dinner, queuedKinds, read } from './ledger-fixtures';
 
 test.use({ serviceWorkers: 'allow' });
@@ -30,7 +30,7 @@ async function rejectOfflineExpense(page: Page, receipt = false) {
   await context.setOffline(true);
   await add.getByRole('button', submit).click();
   await expect.poll(() => queuedKinds(page)).toEqual([receipt ? 'itemized' : 'expense']);
-  expect((await page.request.delete(`${path}/members/${guestIds[0]}`)).ok()).toBe(true);
+  expect((await setupLedger(page).delete(`${path}/members/${guestIds[0]}`)).ok()).toBe(true);
   await context.setOffline(false);
   await expect(page.getByText('One saved change needs attention', { exact: true })).toBeVisible();
   await page.reload();

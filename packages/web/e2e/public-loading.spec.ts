@@ -1,4 +1,4 @@
-import { expect, signIn, test } from './fixtures';
+import { setupLedger, expect, signIn, test } from './fixtures';
 
 test('the public calculator works while sign-in is still being checked', async ({ page }) => {
   let release!: () => void;
@@ -71,12 +71,12 @@ test('a failed sign-in check can be retried without losing the public bill', asy
 
 test('a shared tab loads before sign-in and waits to enable seat claims', async ({ page }) => {
   await signIn(page);
-  const created = await page.request.post('/api/groups', { data: { name: 'Shared before sign-in' } });
+  const created = await setupLedger(page).post('/api/groups', { data: { name: 'Shared before sign-in' } });
   expect(created.ok()).toBe(true);
   const { group } = await created.json();
-  const member = await page.request.post(`/api/groups/${group.id}/members`, { data: { name: 'Sam' } });
+  const member = await setupLedger(page).post(`/api/groups/${group.id}/members`, { data: { name: 'Sam' } });
   expect(member.ok()).toBe(true);
-  const share = await page.request.post(`/api/groups/${group.id}/share`, { data: {} });
+  const share = await setupLedger(page).post(`/api/groups/${group.id}/share`, { data: {} });
   expect(share.ok()).toBe(true);
   const { token } = await share.json();
   await page.context().clearCookies();

@@ -1,4 +1,4 @@
-import { expect, signIn, type Page } from './fixtures';
+import { setupLedger, expect, signIn, type Page } from './fixtures';
 
 export async function read(page: Page, path: string) {
   const response = await page.request.get(path);
@@ -9,7 +9,7 @@ export async function read(page: Page, path: string) {
 export async function dinner(page: Page, guests = ['Sam'], name = 'Dinner group') {
   await signIn(page);
   const { personId } = await read(page, '/api/me');
-  const created = await page.request.post('/api/groups', { data: { name } });
+  const created = await setupLedger(page).post('/api/groups', { data: { name } });
   expect(created.ok()).toBe(true);
   const { group } = await created.json();
   const url = `/groups/${group.id}`;
@@ -17,14 +17,14 @@ export async function dinner(page: Page, guests = ['Sam'], name = 'Dinner group'
   const participants = [{ userId: personId }];
   const guestIds: string[] = [];
   for (const guest of guests) {
-    const added = await page.request.post(path + '/members', { data: { name: guest } });
+    const added = await setupLedger(page).post(path + '/members', { data: { name: guest } });
     expect(added.ok()).toBe(true);
     const { member } = await added.json();
     guestIds.push(member.userId);
     participants.push({ userId: member.userId });
   }
   const amountCents = 2000 * participants.length;
-  const recorded = await page.request.post(path + '/expenses', {
+  const recorded = await setupLedger(page).post(path + '/expenses', {
     data: { description: 'Dinner', amountCents, payerId: personId, participants, splitMethod: 'EQUAL' },
   });
   expect(recorded.ok()).toBe(true);
@@ -32,7 +32,7 @@ export async function dinner(page: Page, guests = ['Sam'], name = 'Dinner group'
 }
 
 export async function share(page: Page, path: string): Promise<string> {
-  const response = await page.request.post(path + '/share');
+  const response = await setupLedger(page).post(path + '/share');
   expect(response.ok()).toBe(true);
   return (await response.json()).token;
 }

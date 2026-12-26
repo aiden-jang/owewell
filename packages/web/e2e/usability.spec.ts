@@ -1,12 +1,12 @@
 import { mkdir } from 'node:fs/promises';
-import { test, expect, signIn, expectNoHorizontalOverflow, type Page } from './fixtures';
+import { setupLedger, test, expect, signIn, expectNoHorizontalOverflow, type Page } from './fixtures';
 
 async function group(page: Page) {
   await signIn(page);
-  const response = await page.request.post('/api/groups', { data: { name: 'Expense format review' } });
+  const response = await setupLedger(page).post('/api/groups', { data: { name: 'Expense format review' } });
   expect(response.ok()).toBe(true);
   const { group } = await response.json();
-  await page.request.post(`/api/groups/${group.id}/members`, { data: { name: 'Sam' } });
+  await setupLedger(page).post(`/api/groups/${group.id}/members`, { data: { name: 'Sam' } });
   return group;
 }
 async function capture(page: Page, name: string) {
@@ -96,7 +96,7 @@ test('group rename restores keyboard focus and receipt names remain fully readab
   const saved = await group(page);
   const members = (await (await page.request.get(`/api/groups/${saved.id}`)).json()).group.members;
   const itemName = 'A long receipt line with an edition, extras and a detailed description for everyone';
-  const receipt = await page.request.post(`/api/groups/${saved.id}/expenses/itemized`, {
+  const receipt = await setupLedger(page).post(`/api/groups/${saved.id}/expenses/itemized`, {
     data: {
       description: 'Dinner receipt',
       payerId: members[0].userId,

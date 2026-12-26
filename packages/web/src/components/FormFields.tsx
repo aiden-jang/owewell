@@ -2,8 +2,6 @@ import { currencySymbol } from '@owewell/shared';
 import { normalizeAmountInput, updateAmountInput } from '../lib/format';
 import { Button } from './Button';
 import { SelectField } from './SelectField';
-import { loginUrl } from '@aidenjang/auth-client';
-import { AUTH_ORIGIN } from '../lib/api';
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { GroupMember } from '../lib/groups';
 
@@ -169,9 +167,12 @@ export function FormError({ message }: { message: string | null }): ReactNode {
         <span className="mt-2 block text-muted">
           Keep this tab open. Your fields stay here while you sign in.
           <a
-            href={loginUrl(AUTH_ORIGIN, window.location.href)}
+            href={
+              '/sign-in#return_to=' +
+              encodeURIComponent(window.location.pathname + window.location.search + window.location.hash)
+            }
             target="_blank"
-            rel="noopener"
+            rel="noopener noreferrer"
             className="mt-2 block font-semibold text-accent underline underline-offset-4"
           >
             Sign in again (opens a new tab)

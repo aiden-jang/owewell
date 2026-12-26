@@ -35,7 +35,7 @@ pnpm --filter @owewell/web run e2e --grep keyboard
 
 The suite serves the built client with Vite preview. Rebuild after client changes.
 Offline journeys enable the service worker. Other journeys block it so requests reach the test proxy.
-The suite starts fake auth, the real API Worker and Vite preview on the dedicated
+The suite starts the API Worker with a test-only Accounts binding and Vite preview on the dedicated
 loopback ports in `packages/web/e2e/servers.ts`,
 with migrations applied to `.wrangler/e2e-state`. The API uses a different port from
 manual development, and browser tasks wait for its HTTP health endpoint. The web
@@ -43,7 +43,11 @@ proxy receives the test API port explicitly. Test state stays separate from deve
 state. A signed-in identity belongs to each browser scenario.
 Each sign-in uses a fresh test account so groups left by earlier runs cannot change a scenario.
 Each scenario also uses an independent local IP budget while native rate limiting
-remains active. Auth is the stand-in; the group data, API and balances are real local results.
+remains active. The test-only entrypoint supplies an isolated caller for the local HTTP
+preview. It translates the fixture cookie to an HTTPS request for the real session adapter.
+Tests exercise live app identity resolution, account changes, retries and revocation against
+the local binding. Setup writes declare their own actor. The group data and balances use
+real local D1. The production entrypoint excludes this fixture.
 
 Keep these ports free and stop manual development servers before the suite. Tests
 must not reuse a server pointed at the development database or production auth.

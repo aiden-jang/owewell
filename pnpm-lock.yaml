@@ -41,8 +41,8 @@ importers:
   packages/api:
     dependencies:
       '@aidenjang/auth-client':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: file:../../vendor/aidenjang-auth-client-0.3.0.tgz
+        version: file:vendor/aidenjang-auth-client-0.3.0.tgz
       '@owewell/core':
         specifier: workspace:*
         version: link:../core
@@ -100,8 +100,8 @@ importers:
   packages/web:
     dependencies:
       '@aidenjang/auth-client':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: file:../../vendor/aidenjang-auth-client-0.3.0.tgz
+        version: file:vendor/aidenjang-auth-client-0.3.0.tgz
       '@owewell/core':
         specifier: workspace:*
         version: link:../core
@@ -166,8 +166,9 @@ packages:
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
 
-  '@aidenjang/auth-client@0.2.0':
-    resolution: {integrity: sha512-biPBn1EW7hgLNohSVzfr/f275pxujkkI8SoZJVVFp7cH927KTQpVjyed0wB/I8VicFpElXgo4izMM68DajIKPg==}
+  '@aidenjang/auth-client@file:vendor/aidenjang-auth-client-0.3.0.tgz':
+    resolution: {integrity: sha512-uqzP+sqV/d5cJyGEaREhOvKpfxYGRfBAaqlRwV74hOZDcferwLpmEAPn8VRdJw6KI6WRbVxFRkQKqgjUif2e6A==, tarball: file:vendor/aidenjang-auth-client-0.3.0.tgz}
+    version: 0.3.0
 
   '@asamuzakjp/css-color@7.1.7':
     resolution: {integrity: sha512-Q7ioeear07HwixdIitIn9KS1LZi97CEDFCSjPNm9v+y8KNbsu9q4Lrd4zUQW4faED+E7qxvfeVnbNRW46wFKuw==}
@@ -2187,6 +2188,9 @@ packages:
     resolution: {integrity: sha512-5qr2okC4ItAI0hG5SaV0HoYMpnM/Y6+Oqr7AmPYy/2uEoGvS+GbSKLeRxSS1uAdu59yz0ouzcuXievSgg///WA==}
     engines: {node: '>=18'}
 
+  oauth4webapi@3.8.9:
+    resolution: {integrity: sha512-gyn4jpaxyYFm1epl3mwqc1sFShLjT9eq/63JW+Nvk286Lz6FC72pVv/SyhJHxo+sQiHEcjIHs4TtFKX/+Md07A==}
+
   obug@2.2.1:
     resolution: {integrity: sha512-XrsrhT5sybtKI6wakr2SPOlGZWWYbUXZ7a0jT8/QOeAPau+1X/bSegNe5YR75oJmEZQbKningirmGOEJCIk61Q==}
     engines: {node: '>=12.20.0'}
@@ -2681,7 +2685,9 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
-  '@aidenjang/auth-client@0.2.0': {}
+  '@aidenjang/auth-client@file:vendor/aidenjang-auth-client-0.3.0.tgz':
+    dependencies:
+      oauth4webapi: 3.8.9
 
   '@asamuzakjp/css-color@7.1.7':
     dependencies:
@@ -4272,6 +4278,8 @@ snapshots:
   natural-compare@1.4.0: {}
 
   node-releases@2.0.59: {}
+
+  oauth4webapi@3.8.9: {}
 
   obug@2.2.1: {}
 

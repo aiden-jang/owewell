@@ -239,7 +239,13 @@ function SharedGroupView({ token }: { token: string | undefined }): ReactNode {
                 {canJoin && (
                   <>
                     <p className="shared-intro">
-                      Choose your name to connect this spot and its balances to your account.
+                      Choose your name to connect this spot and its balances to{' '}
+                      {user ? (
+                        <strong className="[overflow-wrap:anywhere]">{user.email}</strong>
+                      ) : (
+                        'your account'
+                      )}
+                      .
                     </p>
                     <SessionNotice />
                   </>

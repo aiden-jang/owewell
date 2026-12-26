@@ -7,10 +7,31 @@ One Cloudflare Worker (`owewell`) serves both the API (`/api/*`, `/health`) and 
 groups/expenses/settlements and the local `people` registry. Cloudflare usage is subject to the
 account's plan and limits.
 
-owewell depends on the shared **auth service** (`accounts.aidenjang.com`) already being live:
-it validates sessions by forwarding the `platform_session` cookie to `/auth/me` server-side,
-and redirects to `accounts.aidenjang.com/login` for sign-in. The cookie is scoped to
-`.aidenjang.com`, so it reaches `owewell.aidenjang.com` automatically.
+## App session rollout
+
+Aiden owns the Owewell cutover. The dual-capable build uses
+`@aidenjang/auth-client` 0.3.0. The initial review used `3724b68`. Dashboard testing
+used `493f21e`. Record the parent of the rollout commit as the exact rollback revision.
+Record the deployed revision and smoke result beside the other app releases in the
+Accounts rollout log. Keep the binding and Accounts migration in place during rollback.
+
+1. Provision only the `OwewellSessions` entrypoint of `aidenjang-auth` as
+   `ACCOUNTS`. Deploy with `APP_SESSIONS` set to `legacy`. This uses the
+   existing domain credential and reports the app and SDK version to Accounts.
+   Check the public calculator, invitations and saved tabs on this build.
+2. Once the other apps have passed and the owner is ready, switch the Worker
+   variable to `isolated` in `packages/api/wrangler.toml` and deploy the verified build.
+   Keep query redaction enabled. The app must use HTTPS on its registered hostname.
+3. With synthetic accounts, confirm the original account sees the same saved tabs.
+   Check cancellation on a private invitation and explicit seat selection after return.
+   Try an offline expense, switch accounts before reconnecting, then return as the
+   original person. Check the expense is saved exactly once. Verify app-only logout
+   preserves Accounts, and Accounts logout invalidates the remaining session.
+4. If a check fails, stop rollout. While Accounts still supports legacy sessions,
+   explicitly redeploy the previous verified configuration or the recorded parent revision.
+   Tell testers this can restore a still-valid shared sign-in. After legacy retirement
+   keep isolated mode and repair the binding. Never retry a failed lookup using another
+   credential. No ledger migration is required.
 
 All commands run from `packages/api`.
 

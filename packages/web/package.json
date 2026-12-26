@@ -18,7 +18,7 @@
     "capture:ui": "node scripts/capture-ui.cjs"
   },
   "dependencies": {
-    "@aidenjang/auth-client": "^0.2.0",
+    "@aidenjang/auth-client": "file:../../vendor/aidenjang-auth-client-0.3.0.tgz",
     "@owewell/core": "workspace:*",
     "@owewell/shared": "workspace:*",
     "react": "^19.3.1",

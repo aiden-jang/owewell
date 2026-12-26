@@ -1,10 +1,12 @@
-import { expect, signIn, test } from './fixtures';
+import { setupLedger, expect, signIn, test } from './fixtures';
 
 test('saving the sign-in snapshot leaves the newer draft intact across tabs and reloads', async ({
   page,
   context,
 }) => {
-  await page.route('**/login?**', (route) => route.fulfill({ body: 'Test sign-in' }));
+  await page.route('https://accounts.aidenjang.com/authorize?**', (route) =>
+    route.fulfill({ body: 'Test sign-in' }),
+  );
   await page.goto('/split');
   const amount = page.getByLabel('Bill amount');
   await page.getByLabel('Person 2 name').fill('Sam');
@@ -62,7 +64,7 @@ test('an offline conflict preserves group order and leaves other tabs free to sy
   expect(session.ok()).toBe(true);
   const { personId } = await session.json();
   const createGroup = async (name: string) => {
-    const response = await page.request.post('/api/groups', { data: { name } });
+    const response = await setupLedger(page).post('/api/groups', { data: { name } });
     expect(response.ok()).toBe(true);
     return (await response.json()).group.id as string;
   };
@@ -75,10 +77,10 @@ test('an offline conflict preserves group order and leaves other tabs free to sy
     participants: [{ userId: personId }],
     splitMethod: 'EQUAL',
   };
-  const created = await page.request.post(`/api/groups/${first}/expenses`, { data: expense });
+  const created = await setupLedger(page).post(`/api/groups/${first}/expenses`, { data: expense });
   expect(created.ok()).toBe(true);
   const original = (await created.json()).expense;
-  const edit = await page.request.put(`/api/groups/${first}/expenses/${original.id}`, {
+  const edit = await setupLedger(page).put(`/api/groups/${first}/expenses/${original.id}`, {
     data: { ...expense, description: 'Server dinner', expectedVersion: original.version },
   });
   expect(edit.ok()).toBe(true);
@@ -151,11 +153,11 @@ test('invite replacement and revocation reach a second tab and each claim names 
   context,
 }) => {
   await signIn(page);
-  const created = await page.request.post('/api/groups', { data: { name: 'Shared trip' } });
+  const created = await setupLedger(page).post('/api/groups', { data: { name: 'Shared trip' } });
   expect(created.ok()).toBe(true);
   const { group } = await created.json();
   for (const name of ['Sam', 'Taylor']) {
-    const member = await page.request.post(`/api/groups/${group.id}/members`, { data: { name } });
+    const member = await setupLedger(page).post(`/api/groups/${group.id}/members`, { data: { name } });
     expect(member.ok()).toBe(true);
   }
   await page.goto(`/groups/${group.id}`);

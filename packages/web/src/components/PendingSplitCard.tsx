@@ -1,3 +1,4 @@
+import { useAuth } from '../auth/AuthContext';
 import type { PendingSplit } from '../lib/quicksplit';
 import { Icon } from './Icon';
 import { formatMoney } from '@owewell/shared';
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function PendingSplitCard({ pending, busy, saving, onSave, onDismiss }: Props) {
+  const { user } = useAuth();
   const summaryId = useId();
   const total = formatMoney(pending.items.reduce((sum, item) => sum + item.amountCents, 0));
   return (
@@ -23,6 +25,11 @@ export function PendingSplitCard({ pending, busy, saving, onSave, onDismiss }: P
         <Icon name="sparkles" size={16} className="mt-0.5 shrink-0 text-accent" />
         <div className="min-w-0">
           <p className="text-muted">Your split is ready to save</p>
+          {user && (
+            <p className="text-muted [overflow-wrap:anywhere]">
+              Save to <strong>{user.email}</strong> only if this split is yours.
+            </p>
+          )}
           <p id={summaryId} className="font-medium [overflow-wrap:anywhere]">
             {pending.items[0]?.description || 'Quick split'}
             {pending.items.length > 1 ? ` +${pending.items.length - 1} more` : ''}

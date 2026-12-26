@@ -1,13 +1,37 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import {
+  expect,
+  test as base,
+  type Page,
+  type APIRequestContext,
+  type BrowserContext,
+} from '@playwright/test';
 export { expect, type Locator, type Page } from '@playwright/test';
 
-// A fresh account keeps earlier runs from filling the scenario's group directory.
 export async function signIn(page: Page): Promise<void> {
-  await page
-    .context()
-    .addCookies([
-      { name: 'platform_session', value: `e2e-${crypto.randomUUID()}`, domain: 'localhost', path: '/' },
-    ]);
+  expect((await page.request.post('/auth/test/session')).ok()).toBe(true);
+}
+
+export async function fixtureSession(context: BrowserContext) {
+  const cookie = (await context.cookies()).find((cookie) => cookie.name === 'owewell_fixture');
+  if (!cookie) throw Error('Missing browser fixture session');
+  return cookie;
+}
+
+// API setup calls must declare the actor just like the UI. Browser writes use their own saved owner.
+export function setupLedger(caller: { request: APIRequestContext }) {
+  function write(method: 'post' | 'put' | 'delete') {
+    return async (path: string, options: Parameters<APIRequestContext['post']>[1] = {}) => {
+      const me = await caller.request.get('/api/me');
+      expect(me.ok()).toBe(true);
+      const { personId } = await me.json();
+      expect(personId).toBeTruthy();
+      return caller.request[method](path, {
+        ...options,
+        headers: { ...options.headers, 'X-Owewell-Actor': personId },
+      });
+    };
+  }
+  return { post: write('post'), put: write('put'), delete: write('delete') };
 }
 
 // Local Wrangler supplies real rate limiters. Keep each scenario's request budget independent.

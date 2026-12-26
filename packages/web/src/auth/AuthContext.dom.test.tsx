@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from './AuthContext';
@@ -22,7 +22,26 @@ vi.mock('@aidenjang/auth-client', () => ({
   logoutUrl: (origin: string, returnTo: string) => `${origin}/logout?next=${encodeURIComponent(returnTo)}`,
 }));
 
+const start = vi.fn();
+vi.mock('@aidenjang/auth-client/app-session', () => ({
+  startAppSignIn: (...args: unknown[]) => start(...args),
+}));
+
 const assign = vi.fn();
+function verifyLegacyResume(path: string, destination: string) {
+  expect(assign).toHaveBeenCalledOnce();
+  const target = new URL(assign.mock.calls[0]![0]);
+  expect(target.origin + target.pathname).toBe('https://accounts.example.com' + path);
+  const resume = new URL(target.searchParams.get('next')!);
+  expect(resume.origin + resume.pathname).toBe('https://owewell.example/');
+  const marker = resume.searchParams.get('resume');
+  expect(marker).toBeTruthy();
+  expect(JSON.parse(sessionStorage.getItem('owewell:sign-in-return')!)).toMatchObject({
+    marker,
+    path: destination,
+  });
+  expect(decodeURIComponent(target.href)).not.toContain(destination);
+}
 const realLocation = window.location;
 
 function Probe(): ReactNode {
@@ -33,6 +52,7 @@ function Probe(): ReactNode {
         {loading ? 'loading' : sessionError ? 'check-failed' : (user?.id ?? 'signed-out')}
       </span>
       <button onClick={() => void retrySession()}>retry</button>
+      <span data-testid="account-id">{user?.id}</span>
       <span data-testid="account">{accountUrl}</span>
       <button onClick={() => login()}>login</button>
       <button onClick={() => signup()}>signup</button>
@@ -136,9 +156,7 @@ describe('where each redirect sends you', () => {
     const user = await mount();
     await waitFor(() => expect(state()).toBe('signed-out'));
     await user.click(screen.getByRole('button', { name: button }));
-    expect(assign).toHaveBeenCalledWith(
-      `https://accounts.example.com${path}?next=${encodeURIComponent('https://owewell.example/groups/g1')}`,
-    );
+    verifyLegacyResume(path, '/groups/g1');
   });
 
   /*
@@ -159,14 +177,47 @@ describe('where each redirect sends you', () => {
     const user = await mount();
     await waitFor(() => expect(state()).toBe('signed-out'));
     await user.click(screen.getByRole('button', { name: 'login-with-return' }));
-    expect(assign).toHaveBeenCalledWith(
-      `https://accounts.example.com/login?next=${encodeURIComponent('https://owewell.example/s/tok?claim=u2')}`,
-    );
+    verifyLegacyResume('/login', '/s/tok?claim=u2');
   });
 
   it('points at the shared account page', async () => {
     await mount();
     expect(screen.getByTestId('account')).toHaveTextContent('https://accounts.example.com/account');
+  });
+});
+
+describe('app-only sign-in', () => {
+  it('hides the previous user if another tab signs out while session checks are unavailable', async () => {
+    get.mockResolvedValueOnce({
+      user: { id: 'account', email: 'a@x.com', displayName: 'Aiden' },
+      personId: 'person',
+      sessionMode: 'isolated',
+    });
+    await mount();
+    await waitFor(() => expect(state()).toBe('person'));
+    get.mockRejectedValueOnce(new Error('offline'));
+    fireEvent(window, new StorageEvent('storage', { key: 'owewell:sign-out' }));
+    await waitFor(() => expect(state()).toBe('check-failed'));
+    expect(screen.getByTestId('account-id')).toBeEmptyDOMElement();
+  });
+
+  it('sends a private return path to the local adapter only', async () => {
+    get.mockResolvedValue({ sessionMode: 'isolated', user: null });
+    const user = await mount();
+    await waitFor(() => expect(state()).toBe('signed-out'));
+    await user.click(screen.getByRole('button', { name: 'login-with-return' }));
+    expect(start).toHaveBeenCalledWith('https://accounts.example.com', '/s/tok?claim=u2');
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('keeps the visitor here on a failed begin instead of offering a legacy fallback', async () => {
+    get.mockResolvedValue({ sessionMode: 'isolated', user: null });
+    start.mockRejectedValueOnce(new Error('unavailable'));
+    const user = await mount();
+    await waitFor(() => expect(state()).toBe('signed-out'));
+    await user.click(screen.getByRole('button', { name: 'login' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t start sign-in');
+    expect(assign).not.toHaveBeenCalled();
   });
 });
 

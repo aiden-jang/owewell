@@ -1,4 +1,12 @@
-import { expectNoHorizontalOverflow, expect, signIn, test, type Locator, type Page } from './fixtures';
+import {
+  setupLedger,
+  expectNoHorizontalOverflow,
+  expect,
+  signIn,
+  test,
+  type Locator,
+  type Page,
+} from './fixtures';
 
 async function tabTo(page: Page, target: Locator): Promise<void> {
   await expect(target).toBeVisible();
@@ -30,7 +38,7 @@ test('a complete group task works with keyboard controls and enlarged text', asy
     });
   });
   // Keep the switcher in this layout even when the scenario runs on a fresh database.
-  const earlierGroup = await page.request.post('/api/groups', {
+  const earlierGroup = await setupLedger(page).post('/api/groups', {
     data: { name: `Earlier keyboard group ${Date.now()}` },
   });
   expect(earlierGroup.ok()).toBe(true);

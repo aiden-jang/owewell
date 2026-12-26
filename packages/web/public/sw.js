@@ -1,5 +1,5 @@
 // Cache only this app's static files. Group data and shared auth always use the network.
-const CACHE = 'owewell-v5';
+const CACHE = 'owewell-v6';
 const SHELL = '/';
 
 async function cacheShell(cache, response) {
@@ -32,7 +32,7 @@ self.addEventListener('fetch', (event) => {
   if (request.cache === 'no-store') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || request.method !== 'GET') return;
-  if (url.pathname.startsWith('/api') || url.pathname.startsWith('/owewell')) return;
+  if (url.pathname.startsWith('/auth/') || url.pathname.startsWith('/api') || url.pathname.startsWith('/owewell')) return;
 
   const navigation = request.mode === 'navigate';
   const key = navigation ? SHELL : request;

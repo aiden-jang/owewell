@@ -1,14 +1,14 @@
-import { expect, signIn, test } from './fixtures';
+import { setupLedger, expect, signIn, test } from './fixtures';
 
 test('switching groups clears the previous ledger and invite while the next group loads', async ({
   page,
 }) => {
   await signIn(page);
   const create = async (name: string) => {
-    const response = await page.request.post('/api/groups', { data: { name } });
+    const response = await setupLedger(page).post('/api/groups', { data: { name } });
     expect(response.ok()).toBe(true);
     const { group } = await response.json();
-    const added = await page.request.post(`/api/groups/${group.id}/members`, { data: { name: 'Sam' } });
+    const added = await setupLedger(page).post(`/api/groups/${group.id}/members`, { data: { name: 'Sam' } });
     expect(added.ok()).toBe(true);
     return group as { id: string; name: string };
   };

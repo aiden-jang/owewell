@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { App } from './App';
+import { resumeSignIn } from './auth/sessionActions';
 import { AuthProvider } from './auth/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ToastProvider } from './components/Toast';
@@ -33,6 +34,7 @@ if (!rootEl) {
   throw new Error('Root element #root not found');
 }
 
+resumeSignIn();
 const router = createBrowserRouter([{ path: '*', element: <App /> }]);
 
 createRoot(rootEl).render(

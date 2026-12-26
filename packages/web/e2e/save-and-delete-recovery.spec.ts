@@ -1,9 +1,23 @@
-import { expect, expectNoHorizontalOverflow, signIn, test, type Page } from './fixtures';
+import {
+  setupLedger,
+  fixtureSession,
+  expect,
+  expectNoHorizontalOverflow,
+  signIn,
+  test,
+  type Page,
+} from './fixtures';
 
 async function startSignIn(page: Page, amount: string, description?: string) {
   let returnTo = '';
-  await page.route('**/login?**', (route) => {
-    returnTo = new URL(route.request().url()).searchParams.get('return_to') ?? '';
+  await page.route('**/auth/start', async (route) => {
+    returnTo = new URL(route.request().postDataJSON().returnTo, page.url()).href;
+    await route.continue();
+  });
+  await page.route('https://accounts.aidenjang.com/authorize?**', (route) => {
+    const target = new URL(route.request().url());
+    expect([...target.searchParams.keys()]).toEqual(['request']);
+    expect(route.request().headers().referer).toBeUndefined();
     return route.fulfill({ body: 'Test sign-in' });
   });
   await page.goto('/split');
@@ -35,7 +49,7 @@ async function expenseFixture(page: Page) {
   const session = await page.request.get('/api/me');
   expect(session.ok()).toBe(true);
   const { personId } = await session.json();
-  const response = await page.request.post('/api/groups', { data: { name: 'Delete recovery' } });
+  const response = await setupLedger(page).post('/api/groups', { data: { name: 'Delete recovery' } });
   expect(response.ok()).toBe(true);
   const { group } = await response.json();
   const path = `/api/groups/${group.id}/expenses`;
@@ -46,7 +60,7 @@ async function expenseFixture(page: Page) {
     participants: [{ userId: personId }],
     splitMethod: 'EQUAL',
   };
-  const created = await page.request.post(path, { data: payload });
+  const created = await setupLedger(page).post(path, { data: payload });
   expect(created.ok()).toBe(true);
   const { expense } = await created.json();
   return { groupId: group.id as string, path, payload, expense };
@@ -95,6 +109,46 @@ test('two tabs return from sign-in with their own amounts and can save both bill
   await page.goto(firstReturn);
   await expect(page.getByText('That split is no longer waiting to save.')).toBeVisible();
   await expect(save(page)).toHaveCount(0);
+});
+
+test('a lost split confirmation can only be retried by the account that saved it', async ({
+  page,
+  context,
+}) => {
+  const destination = await startSignIn(page, '32', 'Picnic');
+  await signIn(page);
+  const owner = await fixtureSession(context);
+  await page.goto(destination);
+  const save = splitCard(page, '$32.00').getByRole('button', { name: 'Save split' });
+  await expect(splitCard(page, '$32.00')).toContainText('Save to e2e@example.test');
+  let savedGroup = '';
+  await page.route(
+    '**/api/quick-splits',
+    async (route) => {
+      const res = await route.fetch();
+      expect(res.ok()).toBe(true);
+      savedGroup = (await res.json()).groupId;
+      return route.fulfill({ status: 503, json: { error: 'UNAVAILABLE' } });
+    },
+    { times: 1 },
+  );
+  const lost = page.waitForResponse('**/api/quick-splits');
+  await save.click();
+  expect((await lost).status()).toBe(503);
+  await expect(save).toBeEnabled();
+  expect(savedGroup).toBeTruthy();
+  await signIn(page);
+  await page.reload();
+  await expect(page.getByText('That split is no longer waiting to save.')).toBeVisible();
+  await expect(save).toHaveCount(0);
+  expect((await page.request.get('/api/groups/' + savedGroup)).status()).toBe(404);
+  await context.addCookies([owner]);
+  await page.reload();
+  await save.click();
+  await expect(page).toHaveURL(new URL('/groups/' + savedGroup, destination).href);
+  expect(await readLedger(page, '/api/groups/' + savedGroup + '/expenses')).toMatchObject([
+    { amountCents: 3200 },
+  ]);
 });
 
 test('discard clears only the matching handoff, and long bill names fit phones', async ({
@@ -167,7 +221,7 @@ test('a queued delete reviews every newer ledger version across a reconnect and 
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect.poll(() => queuedKinds(page)).toEqual(['delete']);
   const change = async (description: string, amountCents: number, expectedVersion: number) => {
-    const update = await other.request.put(`${path}/${expense.id}`, {
+    const update = await setupLedger(other).put(`${path}/${expense.id}`, {
       data: { ...payload, description, amountCents, expectedVersion },
     });
     expect(update.ok()).toBe(true);

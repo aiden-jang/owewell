@@ -1,4 +1,6 @@
-import { SELF, env } from 'cloudflare:test';
+import { createExecutionContext, env, waitOnExecutionContext } from 'cloudflare:test';
+import app from '../src/index.js';
+import type { Env } from '../src/env.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 /*
@@ -6,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
  * holds, so returning one for an unreachable auth service logs people out of their own groups
  * and hides ledgers that are perfectly fine.
  */
-const AUTH = new URL(env.AUTH_URL).origin;
+const AUTH = 'https://accounts.internal';
 
 /* The Worker runs in this isolate, so stubbing fetch here is what it calls. Anything but the auth
    service is a mistake worth failing on rather than quietly letting out to the network. */
@@ -23,26 +25,45 @@ function authReplies(status: number, body: unknown): void {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const signedIn = (path: string) => SELF.fetch(`https://x${path}`, { headers: { cookie: 'session=abc' } });
+const cookie = '__Host-owewell-session=' + 'u'.repeat(43);
+async function call(path: string, options?: RequestInit) {
+  const ctx = createExecutionContext();
+  const bindings = {
+    ...env,
+    APP_SESSIONS: 'isolated',
+    AUTH_URL: 'https://accounts.aidenjang.com',
+    ACCOUNTS: { fetch: (req: Request) => fetch(req) },
+  };
+  const response = await app.fetch(
+    new Request('https://owewell.aidenjang.com' + path, options),
+    bindings as unknown as Env,
+    ctx,
+  );
+  await waitOnExecutionContext(ctx);
+  return response;
+}
+const signedIn = (path: string) => call(path, { headers: { cookie } });
 
 describe('the guard on /owewell', () => {
   it('answers 401 when there is no session', async () => {
-    const res = await SELF.fetch('https://x/owewell/groups');
+    const res = await call('/owewell/groups');
     expect(res.status).toBe(401);
   });
 
   it('answers 401 when auth rejects the session', async () => {
-    authReplies(401, {});
+    authReplies(401, { error: 'INVALID_SESSION' });
     const res = await signedIn('/owewell/groups');
     expect(res.status).toBe(401);
   });
 
   it('rejects a queued write from a different account before creating a group', async () => {
-    authReplies(200, { user: { id: 'other-account', email: 'other@example.test', displayName: 'Other' } });
-    const res = await SELF.fetch('https://x/api/groups', {
+    authReplies(200, {
+      user: { id: 'other-account', email: 'other@example.test', displayName: 'Other', emailVerified: true },
+    });
+    const res = await call('/api/groups', {
       method: 'POST',
       headers: {
-        cookie: 'platform_session=abc',
+        cookie,
         'content-type': 'application/json',
         'X-Owewell-Actor': 'previous-account',
       },
@@ -81,9 +102,9 @@ describe.each(['/api/me', '/owewell/me'])('session check at %s', (path) => {
   });
 
   it('still recognizes a rejected session as signed out', async () => {
-    authReplies(401, {});
+    authReplies(401, { error: 'INVALID_SESSION' });
     const res = await signedIn(path);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ user: null });
+    expect(await res.json()).toEqual({ user: null, sessionMode: 'isolated' });
   });
 });

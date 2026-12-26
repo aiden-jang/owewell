@@ -13,6 +13,12 @@ port = 34200
 # overrides this with `--var AUTH_URL:http://localhost:34100`.
 [vars]
 AUTH_URL = "https://accounts.aidenjang.com"
+APP_SESSIONS = "legacy"
+
+[[services]]
+binding = "ACCOUNTS"
+service = "aidenjang-auth"
+entrypoint = "OwewellSessions"
 
 # App data lives here; identity accounts remain in the separate Accounts database.
 [[d1_databases]]
@@ -66,6 +72,7 @@ custom_domain = true
 [observability]
 enabled = true
 head_sampling_rate = 1
+redact_query_string = true
 
 # Anonymous analytics has its own rate bucket, separate from sign-in and room actions.
 [[ratelimits]]

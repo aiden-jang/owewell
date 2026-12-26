@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAsyncScope } from '../lib/useAsyncScope';
-import { loginUrl, logoutUrl, signupUrl } from '@aidenjang/auth-client';
+import { logoutUrl } from '@aidenjang/auth-client';
+import { signIn, signOutHere } from './sessionActions';
 import { api, AUTH_ORIGIN } from '../lib/api';
 import { rememberLastAccount } from '../lib/lastAccount';
 
@@ -15,25 +16,23 @@ interface AuthContextValue {
   loading: boolean;
   sessionError: boolean;
   retrySession: () => Promise<void>;
-  /** Send the visitor to the shared sign-in page, returning them here afterward. */
   login: (returnTo?: string) => void;
-  /** Send the visitor to the shared sign-up page, returning them here afterward. */
   signup: (returnTo?: string) => void;
-  /** Sign out at the shared auth service, then return here. */
-  logout: (returnTo?: string) => void;
-  /** The shared account page (name, email, password all live there now). */
+  logout: () => Promise<void>;
+  isolated: boolean;
+  globalLogoutUrl: string;
   accountUrl: string;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const here = (): string => window.location.href;
-
 export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionError, setSessionError] = useState(false);
-  const { begin } = useAsyncScope();
+  const [isolated, setIsolated] = useState(false);
+  const [actionError, setActionError] = useState(false);
+  const { begin, invalidate } = useAsyncScope();
 
   const checkSession = useCallback(
     async (showLoading: boolean) => {
@@ -43,8 +42,13 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
         setSessionError(false);
       }
       try {
-        const res = await api.get<{ user: AuthUser | null; personId?: string }>('/me');
+        const res = await api.get<{ user: AuthUser | null; personId?: string; sessionMode?: string }>('/me');
         if (!current()) return;
+        if (res.sessionMode !== undefined && res.sessionMode !== 'isolated' && res.sessionMode !== 'legacy')
+          throw Error('Unknown session mode');
+        if (res.sessionMode === 'isolated' && res.user && !res.personId)
+          throw Error('Unverified ledger identity');
+        setIsolated(res.sessionMode === 'isolated');
         // Ledger membership compares app-local person IDs rather than Accounts user IDs.
         setSessionError(false);
         const account = res.user ? { ...res.user, id: res.personId ?? res.user.id } : null;
@@ -57,7 +61,10 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
             : account,
         );
       } catch {
-        if (current() && showLoading) setSessionError(true);
+        if (current() && showLoading) {
+          setUser(null);
+          setSessionError(true);
+        }
       } finally {
         if (current() && showLoading) setLoading(false);
       }
@@ -71,36 +78,72 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactNode {
   useEffect(() => {
     if (loading || sessionError) return;
     const refresh = () => void checkSession(false);
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) void checkSession(true);
+    };
+    const signedOut = (event: StorageEvent) => {
+      if (event.key === 'owewell:sign-out') void checkSession(true);
+    };
+    window.addEventListener('storage', signedOut);
+    window.addEventListener('pageshow', restore);
     window.addEventListener('focus', refresh);
     window.addEventListener('online', refresh);
     return () => {
+      window.removeEventListener('storage', signedOut);
+      window.removeEventListener('pageshow', restore);
       window.removeEventListener('focus', refresh);
       window.removeEventListener('online', refresh);
     };
   }, [checkSession, loading, sessionError]);
 
-  const value = useMemo<AuthContextValue>(
-    () => ({
+  const value = useMemo<AuthContextValue>(() => {
+    const start = (signup: boolean, destination?: string) => {
+      if (loading || sessionError) return;
+      setActionError(false);
+      void signIn(isolated, signup, destination).catch(() => setActionError(true));
+    };
+    const globalLogoutUrl = logoutUrl(AUTH_ORIGIN, window.location.origin);
+    return {
       user,
       loading,
       sessionError,
       retrySession,
-      login: (returnTo?: string) => {
-        window.location.assign(loginUrl(AUTH_ORIGIN, returnTo ?? here()));
-      },
-      signup: (returnTo?: string) => {
-        window.location.assign(signupUrl(AUTH_ORIGIN, returnTo ?? here()));
-      },
-      logout: (returnTo?: string) => {
+      isolated,
+      globalLogoutUrl,
+      login: (destination?: string) => start(false, destination),
+      signup: (destination?: string) => start(true, destination),
+      logout: async () => {
+        if (!isolated) {
+          window.location.assign(globalLogoutUrl);
+          return;
+        }
+        await signOutHere();
+        invalidate();
         rememberLastAccount(null);
-        window.location.assign(logoutUrl(AUTH_ORIGIN, returnTo ?? window.location.origin));
+        setUser(null);
+        window.location.replace('/');
       },
       accountUrl: new URL('/account', AUTH_ORIGIN).toString(),
-    }),
-    [user, loading, sessionError, retrySession],
-  );
+    };
+  }, [user, loading, sessionError, retrySession, isolated, invalidate]);
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {actionError && (
+        <p role="alert" className="fixed inset-x-0 top-0 z-50 bg-field p-4 text-center text-ink">
+          Couldn’t start sign-in. Your work is still here. Try again.
+          <button
+            type="button"
+            className="tap ml-2 font-semibold underline"
+            onClick={() => setActionError(false)}
+          >
+            Dismiss
+          </button>
+        </p>
+      )}
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthContextValue {

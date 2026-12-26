@@ -6,6 +6,8 @@ export interface Env {
   // Base URL of the shared auth service (e.g. https://accounts.aidenjang.com); the API
   // validates the caller's session against it. Local dev: http://localhost:34100.
   AUTH_URL: string;
+  APP_SESSIONS?: string;
+  ACCOUNTS?: Fetcher;
   // Per-group WebSocket fan-out (GroupRoom Durable Object, one instance per group).
   REALTIME: DurableObjectNamespace;
   // The built web SPA (packages/web/dist), served from this same Worker so the UI and

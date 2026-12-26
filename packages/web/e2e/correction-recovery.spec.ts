@@ -1,4 +1,12 @@
-import { expect, expectNoHorizontalOverflow, signIn, test, type Page } from './fixtures';
+import {
+  setupLedger,
+  fixtureSession,
+  expect,
+  expectNoHorizontalOverflow,
+  signIn,
+  test,
+  type Page,
+} from './fixtures';
 import { dinner, queuedKinds, read } from './ledger-fixtures';
 
 async function openCorrection(page: Page) {
@@ -15,7 +23,7 @@ for (const format of ['total', 'receipt'] as const) {
     context,
   }, info) => {
     const { path, url, personId, guestIds } = await dinner(page, ['Sam'], 'Weekend dinner');
-    const session = (await context.cookies()).find((cookie) => cookie.name === 'platform_session')!;
+    const session = await fixtureSession(context);
     const other = await context.newPage();
     await other.goto('/split');
     await page.emulateMedia({
@@ -41,7 +49,7 @@ for (const format of ['total', 'receipt'] as const) {
     await context.setOffline(true);
     await add.getByRole('button', { name: submit, exact: true }).click();
     await expect.poll(() => queuedKinds(page)).toEqual([isReceipt ? 'itemized' : 'expense']);
-    expect((await other.request.delete(`${path}/members/${guestIds[0]}`)).ok()).toBe(true);
+    expect((await setupLedger(other).delete(`${path}/members/${guestIds[0]}`)).ok()).toBe(true);
 
     await context.setOffline(false);
     let editor = await openCorrection(page);

@@ -13,7 +13,8 @@ export default defineConfig({
     cloudflareTest({
       wrangler: { configPath: './wrangler.toml' },
       miniflare: {
-        bindings: { TEST_MIGRATIONS: migrations, AUTH_URL: 'http://127.0.0.1:1' },
+        serviceBindings: { ACCOUNTS: async () => new Response(null, { status: 503 }) },
+        bindings: { TEST_MIGRATIONS: migrations, APP_SESSIONS: 'legacy', AUTH_URL: 'http://127.0.0.1:1' },
       },
     }),
   ],

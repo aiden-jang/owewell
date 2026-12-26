@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { expect, expectNoHorizontalOverflow, signIn, test } from './fixtures';
+import { setupLedger, expect, expectNoHorizontalOverflow, signIn, test } from './fixtures';
 import { dinner, openBalances } from './ledger-fixtures';
 
 async function expectPlaceholderContrast(field: Locator, minimum = 4.5) {
@@ -114,13 +114,15 @@ for (const theme of ['warm', 'dark']) {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.addInitScript((choice) => localStorage.setItem('owewell:theme', choice), theme);
       await signIn(page);
-      const created = await page.request.post('/api/groups', { data: { name: 'Payment controls' } });
+      const created = await setupLedger(page).post('/api/groups', { data: { name: 'Payment controls' } });
       expect(created.ok()).toBe(true);
       const { group } = await created.json();
-      const added = await page.request.post(`/api/groups/${group.id}/members`, { data: { name: 'Sam' } });
+      const added = await setupLedger(page).post(`/api/groups/${group.id}/members`, {
+        data: { name: 'Sam' },
+      });
       expect(added.ok()).toBe(true);
       const { member } = await added.json();
-      const expense = await page.request.post(`/api/groups/${group.id}/expenses`, {
+      const expense = await setupLedger(page).post(`/api/groups/${group.id}/expenses`, {
         data: {
           description: 'Dinner',
           amountCents: 4000,

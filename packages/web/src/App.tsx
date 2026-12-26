@@ -3,6 +3,7 @@ import { pageForPath } from '../../../analytics/schema.js';
 import { AppUpdate } from './AppUpdate';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
+import { SignInPage } from './pages/SignInPage';
 import { ProtectedRoute } from './routes/ProtectedRoute';
 import { QuickSplitPage } from './pages/QuickSplitPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -37,6 +38,7 @@ export function App(): ReactNode {
           }
         >
           <Routes>
+            <Route path="/sign-in" element={<SignInPage />} />
             <Route path="/s/:token" element={<SharedGroupPage />} />
             <Route path="/split" element={<QuickSplitPage />} />
             <Route element={<ProtectedRoute />}>

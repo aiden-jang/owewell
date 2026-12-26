@@ -1,7 +1,5 @@
-import { loginUrl } from '@aidenjang/auth-client';
 import { formatMoney } from '@owewell/shared';
 import { Link } from 'react-router-dom';
-import { AUTH_ORIGIN } from '../lib/api';
 import { correctionDraftKey } from '../lib/expenseEditorDraft';
 import { isCreate, isEdit, needsPaymentReview, type QueuedWrite } from '../lib/outbox';
 import type { OutboxSync } from '../lib/useOutboxSync';
@@ -40,7 +38,10 @@ export function OutboxNotice({
       {count > 0 &&
         (paused === 'sign-in' ? (
           <a
-            href={loginUrl(AUTH_ORIGIN, window.location.href)}
+            href={
+              '/sign-in#return_to=' +
+              encodeURIComponent(window.location.pathname + window.location.search + window.location.hash)
+            }
             className="font-medium text-accent underline underline-offset-4"
           >
             Sign in again
