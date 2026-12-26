@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { Money, dollarsToCents } from '@owewell/shared';
 import { QUICK_SPLIT_LIMITS, type SplitMethod } from '@owewell/core';
 import type { DraftItem as Item, DraftPerson as Person } from '../lib/quickSplitDraft';
-import { normalizeAmountInput, updateAmountInput } from '../lib/format';
+import { updateAmountInput } from '../lib/format';
 import { SPLIT_METHODS, splitMethodHint, splitMethodUnit } from '../lib/splitMethods';
-import { inputClass } from './FormFields';
+import { EntryAmount, inputClass } from './FormFields';
 
 interface QuickSplitItemRowProps {
   item: Item;
@@ -95,22 +95,13 @@ export default function QuickSplitItemRow({
   }
   return (
     <fieldset disabled={!!item.generatedTip} className="split-bill-row">
-      <label className="split-amount-label">
-        <span>{itemCount === 1 ? 'Bill amount' : `Item ${index + 1} amount`}</span>
-        <span className="split-amount-field">
-          <input
-            value={item.amount}
-            onChange={(e) => updateAmountInput(e.target.value, (amount) => onUpdate(item.id, { amount }))}
-            onBlur={() => onUpdate(item.id, { amount: normalizeAmountInput(item.amount) })}
-            placeholder="0.00"
-            inputMode="decimal"
-            className="tnum split-amount-input"
-            data-long={item.amount.length > 8}
-            aria-invalid={amountError !== null}
-            aria-describedby={amountError ? `amount-error-${item.id}` : undefined}
-          />
-        </span>
-      </label>
+      <EntryAmount
+        label={itemCount === 1 ? 'Bill amount' : `Item ${index + 1} amount`}
+        value={item.amount}
+        onChange={(amount) => onUpdate(item.id, { amount })}
+        errorId={amountError ? `amount-error-${item.id}` : undefined}
+        required={false}
+      />
       {amountError && (
         <p id={`amount-error-${item.id}`} className="text-sm text-neg" role="alert">
           {amountError}
@@ -135,7 +126,7 @@ export default function QuickSplitItemRow({
             <button
               type="button"
               onClick={() => onRemove(item.id)}
-              className="tap grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg border border-line text-muted transition hover:bg-canvas"
+              className="icon-button border border-line"
               aria-label={`Remove item ${index + 1}`}
             >
               &times;
@@ -165,7 +156,7 @@ export default function QuickSplitItemRow({
               onChange={(e) => onUpdate(item.id, { payerId: e.target.value })}
               aria-label={`Item ${index + 1} paid by`}
               wrapperClassName="flex-1"
-              className="rounded-lg border border-line bg-field px-2 py-1.5 text-ink focus:border-accent"
+              className={inputClass}
             >
               {named.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -191,7 +182,7 @@ export default function QuickSplitItemRow({
                   }}
                   placeholder="0"
                   inputMode="decimal"
-                  className="w-20 rounded-lg border border-line bg-field px-2 py-1.5 text-right outline-none focus:border-accent"
+                  className="field-control w-20 text-right"
                   aria-label={`${p.name.trim()} ${splitMethodUnit(item.method)} for item ${index + 1}`}
                 />
                 <span className="w-10 text-xs text-muted">{splitMethodUnit(item.method)}</span>

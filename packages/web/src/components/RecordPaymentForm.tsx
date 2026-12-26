@@ -16,6 +16,7 @@ import type { GroupMember } from '../lib/groups';
 import type { Balance } from '../lib/groups';
 import { previewPaymentPlan } from '../lib/settlementGuide';
 import { isOffline, OUTBOX_STORAGE_ERROR } from '../lib/outbox';
+import { Button } from './Button';
 import { EntryAmount, FormError } from './FormFields';
 
 export type PaymentPartiesPreset = Pick<SuggestedPayment, 'fromUserId' | 'toUserId'> & {
@@ -227,7 +228,7 @@ export function RecordPaymentForm({
           setTo={chooseRecipient}
         />
 
-        <EntryAmount label="Payment amount" value={amount} onChange={setAmount} />
+        <EntryAmount label="Payment amount" inputLabel="Amount" value={amount} onChange={setAmount} />
         <label className="entry-field">
           Payment method
           <PaymentMethodSelect
@@ -348,14 +349,9 @@ export function RecordPaymentForm({
         <span role="status" className="sr-only">
           {submitting ? 'Recording payment…' : ''}
         </span>
-        <button
-          type="submit"
-          disabled={submitting}
-          aria-busy={submitting}
-          className="btn-gradient w-full rounded-full px-4 py-3 font-semibold transition active:scale-[0.98] disabled:opacity-60"
-        >
+        <Button type="submit" disabled={submitting} aria-busy={submitting}>
           {submitting ? 'Recording…' : 'Record payment'}
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -7,6 +7,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { ToastProvider } from './components/Toast';
 import { ConfirmProvider } from './components/Confirm';
 import './index.css';
+import './design-system.css';
 import './shell.css';
 import './dashboard.css';
 import './calculator.css';

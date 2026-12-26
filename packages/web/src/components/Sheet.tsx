@@ -120,7 +120,7 @@ export function Sheet({
         aria-label={title}
         tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()}
-        className="sheet-dialog animate-sheet surface flex min-w-0 max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl border-b-0 sm:mx-4 sm:max-w-[min(32rem,calc(100%-2rem))] sm:rounded-3xl sm:border-b"
+        className="sheet-dialog animate-sheet surface flex min-w-0 max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-sheet border-b-0 sm:mx-4 sm:max-w-[min(32rem,calc(100%-2rem))] sm:rounded-sheet sm:border-b"
       >
         <div className="sheet-header flex items-center justify-between border-b border-line px-5 py-4">
           <div className="min-w-0 [overflow-wrap:anywhere]">
@@ -150,7 +150,7 @@ export function Sheet({
                 <button
                   ref={keepRef}
                   type="button"
-                  className="btn-gradient rounded-full px-4 py-2 text-sm font-semibold"
+                  className="btn-gradient min-h-11 px-4 py-2 text-sm font-semibold"
                   onClick={() => {
                     navigationRef.current?.reset();
                     navigationRef.current = null;
@@ -161,7 +161,7 @@ export function Sheet({
                 </button>
                 <button
                   type="button"
-                  className="rounded-full border border-line-strong px-4 py-2 text-sm font-medium"
+                  className="min-h-11 rounded-control border border-control-line px-4 py-2 text-sm font-medium"
                   onClick={() => {
                     onDiscard?.();
                     if (navigationRef.current) navigationRef.current.proceed();

@@ -1,26 +1,36 @@
+import { EXPENSE_CATEGORY_KEYS } from '@owewell/core';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { CategoryDot, CategoryGlyph } from './CategoryMark';
-
-/**
- * Two renderings of one idea, and the split between them.
- *
- * They were all emoji, then all dots, and both blanket answers were wrong somewhere. What is worth
- * pinning is that each still does its own job, and that neither ever speaks: the category is named
- * in text at every site, so a screen reader reading "house building" or "purple circle" first would
- * be repeating the label badly.
- */
+import { SpendingTag } from './insights/SpendingUI';
 
 describe('CategoryGlyph', () => {
-  it('shows the category glyph', () => {
-    const { container } = render(<CategoryGlyph categoryKey="lodging" />);
-    expect(container.textContent).toBe('🏨');
+  it('uses a distinct line drawing for each category and matches the spending view', () => {
+    const paths = new Set<string>();
+    for (const key of EXPENSE_CATEGORY_KEYS) {
+      const { container } = render(
+        <>
+          <CategoryGlyph categoryKey={key} />
+          <SpendingTag category={key} />
+        </>,
+      );
+      const [glyph, tag] = container.querySelectorAll('svg path');
+      const shape = glyph?.getAttribute('d') ?? '';
+      expect(shape).toBeTruthy();
+      expect(tag).toHaveAttribute('d', shape);
+      expect(container.firstElementChild).toHaveAttribute('style', expect.stringContaining(`--p-cat-${key}`));
+      expect(container.textContent).toBe('');
+      paths.add(shape);
+    }
+    expect(paths.size).toBe(EXPENSE_CATEGORY_KEYS.length);
   });
 
-  // Legacy rows carry category keys that no longer exist; Other is the fallback, not a crash.
-  it('falls back for a category the app no longer has', () => {
-    const { container } = render(<CategoryGlyph categoryKey="crypto" />);
-    expect(container.textContent).toBe('🧾');
+  it('uses the Other drawing for a legacy category', () => {
+    const { container, rerender } = render(<CategoryGlyph categoryKey="other" />);
+    const other = container.querySelector('svg path')!.getAttribute('d');
+    rerender(<CategoryGlyph categoryKey="crypto" />);
+    expect(container.querySelector('svg path')).toHaveAttribute('d', other);
+    expect(container.firstElementChild).toHaveAttribute('style', expect.stringContaining('--p-cat-other'));
   });
 
   it('says nothing to a screen reader', () => {

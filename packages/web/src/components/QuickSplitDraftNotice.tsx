@@ -51,7 +51,7 @@ export function QuickSplitDraftNotice({
             void onStartFresh();
           }}
           disabled={saving}
-          className="shrink-0 font-medium text-muted transition hover:text-ink hover:underline"
+          className="min-h-11 shrink-0 font-medium text-accent underline underline-offset-4"
         >
           Start fresh
         </button>

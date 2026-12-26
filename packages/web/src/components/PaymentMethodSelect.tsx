@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABELS, type PaymentMethod } from '@owewell/core';
+import { inputClass } from './FormFields';
 import { SelectField } from './SelectField';
 
 export function PaymentMethodSelect({
@@ -22,7 +23,7 @@ export function PaymentMethodSelect({
       onBlur={() => setPointerFocus(false)}
       data-pointer-focus={pointerFocus || undefined}
       aria-label="Payment method"
-      className="payment-method-select rounded-xl border border-line bg-field py-2.5 pl-3 text-base text-ink sm:text-sm"
+      className={`payment-method-select ${inputClass}`}
     >
       {PAYMENT_METHODS.map((method) => (
         <option key={method} value={method}>

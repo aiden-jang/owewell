@@ -65,6 +65,26 @@
 }
 
 @theme static {
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --type-caption: 0.75rem;
+  --type-label: 0.8125rem;
+  --type-control: 0.875rem;
+  --type-input: 1rem;
+  --control-height: max(44px, 2.75rem);
+  --radius-control: 0.75rem;
+  --radius-panel: 1.25rem;
+  --radius-sheet: 1.5rem;
+  --motion-press: 140ms;
+  --motion-reveal: 220ms;
+  --motion-enter: 320ms;
+  --receipt-rule: 1px dashed color-mix(in srgb, var(--receipt-ink) 45%, transparent);
+
   --color-canvas: var(--p-canvas);
   --color-card: var(--p-card);
   --color-surface2: var(--p-surface2);
@@ -73,6 +93,7 @@
   --color-faint: var(--p-faint);
   --color-line: var(--p-line);
   --color-line-strong: var(--p-line-strong);
+  --color-control-line: var(--p-control-line);
   --color-accent: var(--p-accent);
   --color-accent-hover: var(--p-accent-hover);
   --color-accent-soft: var(--p-accent-soft);
@@ -157,10 +178,10 @@
     1
   );
 
-  --animate-rise: rise 0.55s var(--ease-spring);
-  --animate-sheet: sheet-in 0.4s var(--ease-spring);
-  --animate-fade: fade-in 0.2s ease-out;
-  --animate-pop: pop-in 0.45s var(--ease-bounce);
+  --animate-rise: rise var(--motion-enter) var(--ease-spring);
+  --animate-sheet: sheet-in var(--motion-enter) var(--ease-spring);
+  --animate-fade: fade-in var(--motion-reveal) ease-out;
+  --animate-pop: pop-in var(--motion-enter) var(--ease-bounce);
   --animate-draw: draw 0.5s 0.12s ease-out backwards;
 }
 
@@ -189,6 +210,7 @@
   --receipt-ink: #17382a;
   --receipt-muted: #426250;
   --p-canvas: #132420;
+  --p-control-line: #809786;
   --p-card: #1b302a;
   --p-surface2: #1d312b;
   --p-ink: #edf2e9;
@@ -235,6 +257,7 @@
   --receipt-ink: #f5f8ed;
   --receipt-muted: #bfd2c4;
   --p-canvas: #f2f5ef;
+  --p-control-line: #77877d;
   --p-card: #fffefa;
   --p-surface2: #e9eee5;
   --p-ink: #203b37;
@@ -375,6 +398,7 @@ input[type='checkbox'] {
 }
 
 .btn-gradient {
+  border-radius: var(--radius-control);
   background: var(--color-accent);
   color: var(--color-accent-ink);
 }
@@ -393,6 +417,7 @@ input[type='checkbox'] {
 
 /* Toasts need contrast against the elevated cards and sheets beneath them. */
 .toast {
+  min-height: var(--control-height);
   background: var(--color-surface2);
   border: 1px solid var(--color-line-strong);
   box-shadow: var(--float);
@@ -405,7 +430,7 @@ input[type='checkbox'] {
 .panel {
   background: var(--color-card);
   border: 1px solid var(--color-line);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   box-shadow: var(--elevate);
   overflow: hidden;
 }
@@ -501,7 +526,7 @@ input[type='checkbox'] {
   [role='button']:not(:disabled) {
     cursor: pointer;
     transition:
-      transform 0.12s ease,
+      transform var(--motion-press) ease,
       background-color 0.15s ease,
       border-color 0.15s ease,
       color 0.15s ease;
@@ -517,7 +542,6 @@ input[type='checkbox'] {
 :focus-visible {
   outline: 2px solid var(--color-accent, #c1dac4);
   outline-offset: 2px;
-  border-radius: 2px;
 }
 
 :focus:not(:focus-visible) {
@@ -529,13 +553,10 @@ main[tabindex='-1']:focus {
   outline: none;
 }
 
-.btn-gradient {
-  border-radius: 12px;
-}
 input:not([type='checkbox']):not([type='radio']),
 select,
 textarea {
-  border-color: var(--color-line-strong);
+  border-color: var(--color-control-line);
 }
 input:focus,
 select:focus,
@@ -559,10 +580,6 @@ textarea:focus {
   text-overflow: ellipsis;
 }
 
-.select-field > select:focus-visible {
-  border-radius: revert-layer;
-}
-
 .select-chevron {
   position: absolute;
   inset-block-start: 50%;
@@ -575,7 +592,7 @@ textarea:focus {
 }
 
 .payment-method-select:focus {
-  border-color: var(--color-line-strong);
+  border-color: var(--color-control-line);
 }
 
 .payment-method-select:focus-visible:not([data-pointer-focus]) {
@@ -700,12 +717,7 @@ textarea:focus {
 .category-glyph {
   display: inline-grid;
   place-items: center;
-  vertical-align: middle;
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: var(--color-surface2);
-  font-size: 14px;
+  color: color-mix(in srgb, var(--cat) 60%, var(--color-ink));
 }
 .sheet-dialog {
   border-color: var(--color-line-strong);
@@ -716,8 +728,8 @@ textarea:focus {
 }
 .sheet-header button {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: var(--control-height);
+  height: var(--control-height);
   background: var(--color-surface2);
 }
 .sheet-content {
@@ -795,32 +807,6 @@ input:disabled {
   }
 }
 
-/* Entry sheets pair a quiet receipt total with clear, labeled controls. */
-.entry-amount {
-  padding: 22px 16px 20px;
-  border: 1px dashed var(--color-line-strong);
-  border-radius: 14px;
-  background: var(--color-surface2);
-  text-align: center;
-  transition: border-color 160ms;
-}
-.entry-amount:focus-within {
-  border-color: var(--color-accent);
-  outline: 2px solid var(--color-accent-soft);
-  outline-offset: 2px;
-}
-.entry-amount input:focus-visible {
-  outline: none;
-}
-.entry-amount-label {
-  display: block;
-  margin-bottom: 10px;
-  color: var(--color-muted);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
 .entry-fields fieldset button[aria-pressed] {
   min-height: 44px;
   border-radius: 12px;
@@ -875,11 +861,11 @@ h1.editorial-title {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 16px;
-  border-radius: 10px;
-  font-size: 14px;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-control);
+  font-size: var(--type-control);
   font-weight: 600;
 }
 

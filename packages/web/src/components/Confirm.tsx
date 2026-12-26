@@ -103,7 +103,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }): ReactNod
             className={
               comparison
                 ? 'sheet-dialog notes-sheet animate-fade surface flex w-full min-w-0 flex-col overflow-hidden'
-                : 'animate-fade surface max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-xl shadow-black/40 sm:max-w-sm sm:rounded-3xl sm:pb-6'
+                : 'animate-fade surface max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-sheet p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] shadow-xl shadow-black/40 sm:max-w-sm sm:rounded-sheet sm:pb-6'
             }
           >
             {comparison ? (
@@ -174,7 +174,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }): ReactNod
                 ref={cancelRef}
                 type="button"
                 onClick={() => settle(false)}
-                className="rounded-full border border-line px-4 py-2 text-sm font-medium transition hover:bg-canvas active:scale-[0.98]"
+                className="min-h-11 rounded-control border border-control-line px-4 py-2 text-sm font-medium transition hover:bg-canvas active:scale-[0.98]"
               >
                 {pending.cancelLabel ?? 'Cancel'}
               </button>
@@ -202,7 +202,7 @@ function ConfirmButton({
    *  React 18 function component that is a reserved prop and arrives as undefined. */
   buttonRef: Ref<HTMLButtonElement>;
 }): ReactNode {
-  const base = 'rounded-full px-4 py-2 text-sm font-semibold shadow-sm transition active:scale-[0.98]';
+  const base = 'min-h-11 rounded-control px-4 py-2 text-sm font-semibold transition active:scale-[0.98]';
   const color =
     tone === 'danger' ? 'bg-neg-solid text-white hover:brightness-110' : 'btn-gradient hover:opacity-90';
   return (

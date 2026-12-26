@@ -79,6 +79,14 @@ describe.each(Object.entries(THEMES))('%s theme', (_name, p) => {
     expect(contrast(p.accentInk, p.accentHover)).toBeGreaterThanOrEqual(AA_TEXT);
   });
 
+  test('control boundaries stand out against every field and surrounding surface', () => {
+    for (const surface of TEXT_SURFACES) {
+      expect(contrast(p.controlLine, p[surface]), `controlLine on ${surface}`).toBeGreaterThanOrEqual(
+        AA_LARGE,
+      );
+    }
+  });
+
   test('hairlines are visible against the surfaces they divide', () => {
     // Not a text rule, but a 1.02:1 divider is an invisible divider, and this theme leans on them
     // instead of nested cards.
@@ -132,16 +140,26 @@ describe('the palettes match the stylesheet', () => {
   // so the duplication buys testability — and this asserts the two copies cannot drift apart.
   const css = readFileSync(fileURLToPath(new URL('../index.css', import.meta.url)), 'utf8');
 
-  function block(selector: string): Record<string, string> {
+  function block(selector: string): Record<string, Hex> {
     const start = css.indexOf(selector);
     expect(start, `${selector} not found in index.css`).toBeGreaterThan(-1);
     const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start));
     return Object.fromEntries(
-      [...body.matchAll(/--p-([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1]!, m[2]!.toLowerCase()]),
+      [...body.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [
+        m[1]!,
+        m[2]!.toLowerCase() as Hex,
+      ]),
     );
   }
 
   const kebab = (k: string): string => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
+  test.each(['warm', 'dark'])('%s receipt text is readable on the receipt', (theme) => {
+    const declared = block(`[data-theme='${theme}']`);
+    for (const role of ['receipt-ink', 'receipt-muted']) {
+      expect(contrast(declared[role]!, declared.receipt!), role).toBeGreaterThanOrEqual(AA_TEXT);
+    }
+  });
 
   test.each([
     ['dark', DARK, "[data-theme='dark']"],
@@ -149,7 +167,7 @@ describe('the palettes match the stylesheet', () => {
   ] as const)('%s', (_name, palette, selector) => {
     const declared = block(selector);
     for (const [role, hex] of Object.entries(palette)) {
-      expect(declared[kebab(role)], `--p-${kebab(role)}`).toBe((hex as Hex).toLowerCase());
+      expect(declared[`p-${kebab(role)}`], `--p-${kebab(role)}`).toBe((hex as Hex).toLowerCase());
     }
   });
 
@@ -159,7 +177,7 @@ describe('the palettes match the stylesheet', () => {
   ] as const)('%s category hues', (_name, cats, selector) => {
     const declared = block(selector);
     for (const [key, hex] of Object.entries(cats)) {
-      expect(declared[`cat-${key}`], `--p-cat-${key}`).toBe((hex as Hex).toLowerCase());
+      expect(declared[`p-cat-${key}`], `--p-cat-${key}`).toBe((hex as Hex).toLowerCase());
     }
   });
 
@@ -171,8 +189,8 @@ describe('the palettes match the stylesheet', () => {
   ] as const)('%s avatar hues', (_name, avatars, selector) => {
     const declared = block(selector);
     avatars.forEach((hex, i) => {
-      expect(declared[`av-${i}`], `--p-av-${i}`).toBe(hex.toLowerCase());
+      expect(declared[`p-av-${i}`], `--p-av-${i}`).toBe(hex.toLowerCase());
     });
-    expect(declared['av-ink'], '--p-av-ink').toBe(AVATAR_INK.toLowerCase());
+    expect(declared['p-av-ink'], '--p-av-ink').toBe(AVATAR_INK.toLowerCase());
   });
 });

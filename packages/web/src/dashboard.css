@@ -23,10 +23,6 @@
   align-items: center;
   padding: 30px 36px;
   margin-bottom: 35px;
-  border-radius: 18px;
-  color: var(--receipt-ink);
-  background: var(--receipt);
-  overflow-wrap: anywhere;
 }
 .tabs-balance:not(:has(.tabs-breakdown)) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -58,7 +54,7 @@
 .tabs-breakdown {
   display: grid;
   gap: 14px;
-  border-left: 1px dashed color-mix(in srgb, var(--receipt-ink) 25%, transparent);
+  border-left: var(--receipt-rule);
   padding-left: 32px;
 }
 .tabs-breakdown > div {
@@ -287,7 +283,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     border-left: 0;
-    border-top: 1px dashed color-mix(in srgb, var(--receipt-ink) 25%, transparent);
+    border-top: var(--receipt-rule);
     padding: 16px 0 0;
   }
   .tabs-breakdown > div {

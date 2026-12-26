@@ -21,7 +21,7 @@ export function PublicHeader(): ReactNode {
           </button>
           <button
             type="button"
-            className="btn-gradient"
+            className="signup-action"
             disabled={loading || sessionError}
             onClick={() => signup(window.location.origin)}
           >

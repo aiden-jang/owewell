@@ -1,4 +1,6 @@
 import { useRef, type FormEvent } from 'react';
+import { Button } from './Button';
+import { FormError, inputClass } from './FormFields';
 import { GroupArtwork } from './GroupArtwork';
 import { Icon } from './Icon';
 
@@ -40,7 +42,7 @@ export function CreateGroupForm({ name, nameTouched, busy, error, onNameChange, 
         aria-invalid={invalid}
         aria-describedby={invalid ? 'group-name-error' : 'group-name-hint'}
         placeholder="Weekend trip…"
-        className="mt-2 w-full rounded-xl border bg-field px-3.5 py-3 text-base"
+        className={`mt-2 ${inputClass}`}
       />
       {invalid && (
         <p id="group-name-error" className="mt-2 text-sm font-medium text-neg">
@@ -76,18 +78,9 @@ export function CreateGroupForm({ name, nameTouched, busy, error, onNameChange, 
         <Icon name="user-plus" size={17} className="shrink-0" /> You can add people once you’ve created the
         group.
       </p>
-      {error && (
-        <p role="alert" className="mt-2 text-sm font-medium text-neg">
-          {error}
-        </p>
-      )}
+      <FormError message={error} />
       <div className="form-submit-bar mt-5">
-        <button
-          type="submit"
-          disabled={busy || !name.trim()}
-          aria-busy={busy}
-          className="btn-gradient inline-flex w-full items-center justify-center gap-2 px-4 py-3 font-semibold transition"
-        >
+        <Button type="submit" disabled={busy || !name.trim()} aria-busy={busy}>
           {busy ? (
             'Creating…'
           ) : (
@@ -95,7 +88,7 @@ export function CreateGroupForm({ name, nameTouched, busy, error, onNameChange, 
               Create group <Icon name="arrow-right" size={16} />
             </>
           )}
-        </button>
+        </Button>
       </div>
     </form>
   );

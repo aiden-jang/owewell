@@ -16,7 +16,7 @@ export function DashboardBalance({
   const amount = Math.abs(totals.net);
   const showBreakdown = totals.owed > 0 && totals.owe > 0;
   return (
-    <section className="tabs-balance" aria-label="Overall balance">
+    <section className="receipt-paper tabs-balance" aria-label="Overall balance">
       <div className="tabs-net">
         <p>
           {square ? 'Across your active groups' : totals.net > 0 ? 'You’re owed overall' : 'You owe overall'}

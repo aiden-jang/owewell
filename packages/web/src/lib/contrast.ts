@@ -35,6 +35,7 @@ export interface Palette {
   faint: Hex;
   line: Hex;
   lineStrong: Hex;
+  controlLine: Hex;
   accent: Hex;
   accentHover: Hex;
   accentSoft: Hex;
@@ -56,6 +57,7 @@ export const DARK: Palette = {
   faint: '#a5baab',
   line: '#354e40',
   lineStrong: '#5e7766',
+  controlLine: '#809786',
   accent: '#c1dac4',
   accentHover: '#d3e6d4',
   accentSoft: '#2b4435',
@@ -81,6 +83,7 @@ export const WARM: Palette = {
   faint: '#5c6d64',
   line: '#d8e0d5',
   lineStrong: '#b3c1b6',
+  controlLine: '#77877d',
   accent: '#214e47',
   accentHover: '#183e38',
   accentSoft: '#e5ede1',

@@ -1,23 +1,42 @@
 .quicksplit-page {
-  padding-block: 44px 64px;
+  width: min(1080px, 100% - 64px);
+  padding-block: var(--space-6) 44px;
 }
 .split-intro {
-  margin-bottom: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  margin-bottom: var(--space-6);
 }
 .split-intro h1 {
-  font-size: 52px;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  align-self: end;
+  font-size: clamp(3rem, 5.5vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.033em;
+}
+.split-intro h1 span {
+  font-style: italic;
+  color: var(--color-accent);
 }
 .split-intro p {
-  margin-top: 10px;
+  grid-column: 1;
+  margin-top: var(--space-3);
   color: var(--color-muted);
-  font-size: 14px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.receipt-friends {
+  width: clamp(9rem, 15vw, 11.5rem);
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  margin-right: clamp(0rem, 8vw, 8rem);
+  color: var(--color-accent);
 }
 .split-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 370px;
-  gap: 44px;
+  grid-template-columns: minmax(0, 1.36fr) minmax(345px, 1fr);
+  gap: clamp(20px, 2.5vw, 32px);
   align-items: start;
   scroll-margin-top: 88px;
 }
@@ -27,10 +46,11 @@
 .split-receipt {
   min-width: 0;
   background: var(--color-card);
-  padding: 24px 30px;
-  border-radius: 20px;
+  padding: var(--space-4) clamp(16px, 2.5vw, 28px) var(--space-2);
+  border-radius: var(--radius-panel);
   border: 1px solid var(--color-line);
   color: var(--color-ink);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--color-ink) 6%, transparent);
 }
 .split-section-heading,
 .split-summary > header {
@@ -38,128 +58,98 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  min-height: 44px;
-  font-size: 12px;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--type-caption);
 }
 .split-section-heading {
-  margin-bottom: 8px;
+  min-height: var(--control-height);
+  margin-bottom: var(--space-2);
   color: var(--color-muted);
-}
-.split-section-heading:first-child {
-  margin-bottom: 13px;
 }
 .split-section-heading h2 {
   color: var(--color-ink);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 1.1875rem;
+  font-weight: 620;
   letter-spacing: -0.035em;
 }
 .split-action,
 .split-copy,
-.split-save {
+.split-save,
+.split-receipt summary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  font-size: 13px;
-  font-weight: 500;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  font-size: var(--type-control);
+  font-weight: 550;
 }
 .split-action {
   color: var(--color-accent);
 }
+.split-section-heading .split-action {
+  font-size: var(--type-label);
+  text-decoration: underline;
+  text-decoration-color: var(--color-control-line);
+  text-underline-offset: 4px;
+}
 .split-action:enabled:hover,
 .split-save:is(a, :enabled):hover {
   text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 .split-bill-row {
   min-width: 0;
   border-bottom: 1px solid var(--color-line);
-  margin-bottom: 14px;
-}
-.split-amount-label {
-  display: block;
-  background: var(--color-canvas);
-  border: 1px solid var(--color-line);
-  padding: 15px 20px 12px;
-  border-radius: 12px;
-  margin-bottom: 8px;
-  font-size: 12px;
-  color: var(--color-muted);
-}
-.split-amount-field {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 3px;
-}
-.split-amount-field::before {
-  content: '$';
-  font-size: 25px;
-}
-.split-amount-input {
-  width: 100%;
-  min-width: 0;
-  color: var(--color-ink);
-  background: transparent;
-  font-size: clamp(28px, 6vw, 43px);
-  letter-spacing: -0.055em;
-  line-height: 1.25;
-}
-.split-amount-input[data-long='true'] {
-  font-size: 23px;
-}
-.split-amount-input::placeholder {
-  opacity: 1;
-  color: var(--color-muted);
-}
-.split-amount-label:has([aria-invalid='true']) {
-  border-color: var(--color-neg);
+  margin-bottom: var(--space-2);
 }
 .split-receipt summary {
-  padding-block: 13px;
-  min-height: 44px;
-  font-size: 13px;
-  color: var(--color-muted);
+  display: flex;
+  justify-content: flex-start;
+  list-style: none;
+  padding-block: var(--space-2);
   cursor: pointer;
+  color: var(--color-muted);
+}
+.split-receipt summary::-webkit-details-marker {
+  display: none;
+}
+.split-receipt summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -2px 2px 0 0;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.split-receipt details[open] > summary::after {
+  transform: rotate(225deg);
+  margin-top: 5px;
 }
 .split-item-options[open] {
-  padding-bottom: 14px;
+  padding-bottom: var(--space-4);
 }
 .split-item-options > div + div {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 .split-people {
   display: grid;
-  gap: 8px;
-  margin-bottom: 3px;
+  gap: var(--space-2);
 }
 .split-person {
   display: flex;
   align-items: center;
-  min-height: 49px;
-  min-width: 0;
-  padding-inline: 12px;
-  gap: 10px;
-  border: 1px solid var(--color-line);
-  border-radius: 10px;
+  padding-inline: var(--space-3) var(--space-1);
+  gap: var(--space-2);
 }
 .split-person input {
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--control-height);
   flex: 1;
   background: transparent;
-  font-size: 14px;
-}
-.split-person:has(input:focus),
-.split-amount-label:focus-within {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-.split-person input:focus,
-.split-amount-input:focus {
-  outline: none;
+  font-size: var(--type-input);
 }
 .split-person-placeholder,
 .split-you {
@@ -183,8 +173,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: end;
-  gap: 14px;
-  margin-block: 8px 18px;
+  gap: var(--space-4);
+  margin-block: var(--space-1) var(--space-3);
 }
 .split-tip {
   min-width: 0;
@@ -195,37 +185,46 @@
   text-align: left;
 }
 .split-tip:not([open]) > summary {
-  padding-block: 12px;
+  justify-content: flex-end;
 }
 .split-tools {
   border-top: 1px solid var(--color-line);
 }
 .split-tools label {
-  min-height: 44px;
+  min-height: var(--control-height);
 }
 .split-see-result {
   display: none;
 }
 .split-summary {
+  --receipt-inset: 28px;
   position: sticky;
-  top: 94px;
-  scroll-margin-top: 90px;
+  top: 88px;
+  scroll-margin-top: 88px;
   min-width: 0;
-  overflow-wrap: anywhere;
-  padding: 25px 28px 22px;
-  border-radius: 18px;
-  box-shadow: 0 16px 50px #183b2e12;
-  color: var(--receipt-ink);
+  padding: var(--space-6) var(--receipt-inset);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--type-control);
+}
+.split-summary::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% - 0.5px);
+  height: 8px;
   background: var(--receipt);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+  mask: conic-gradient(from -45deg at bottom, black 90deg, transparent 0) 0 0 / 16px 100%;
+}
+.split-summary > header {
+  min-height: 36px;
+  font-weight: 620;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
 }
 .split-summary > header .receipt-face {
-  width: 36px;
-  height: 44px;
-}
-.split-summary :focus-visible {
-  outline-color: var(--receipt-ink);
+  width: 28px;
+  height: 34px;
 }
 .split-summary [role='status'],
 .split-empty,
@@ -237,169 +236,169 @@
   color: var(--receipt-ink);
 }
 .split-empty h3 {
-  margin-block: 42px 16px;
+  margin-block: var(--space-8) var(--space-3);
   color: var(--receipt-ink);
-  font: 400 43px/1.03 var(--font-serif);
-  letter-spacing: -0.015em;
+  font: 400 2.625rem/1.05 var(--font-serif);
+  letter-spacing: -0.02em;
 }
 .split-empty > p:first-of-type {
-  max-width: 31ch;
-  line-height: 1.7;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.split-balance {
+  margin-top: var(--space-4);
 }
 .split-balance,
 .split-empty > p:first-of-type {
-  border-bottom: 1px dashed color-mix(in srgb, var(--receipt-ink) 30%, transparent);
-  padding-bottom: 21px;
-  margin-block: 20px 21px;
+  position: relative;
+  border-bottom: var(--receipt-rule);
+  padding-bottom: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+/* Cut the two notches at the ends of the rule, even when the guidance wraps. */
+.split-balance::after,
+.split-empty > p:first-of-type::after {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  inset-inline: calc(-1 * var(--receipt-inset));
+  height: 20px;
+  background:
+    radial-gradient(circle at left, var(--color-canvas) 9.5px, transparent 10px),
+    radial-gradient(circle at right, var(--color-canvas) 9.5px, transparent 10px);
 }
 .split-balance-value {
-  margin-top: 3px;
+  margin-top: var(--space-1);
   color: var(--receipt-ink);
-  font-size: 66px;
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.07em;
+  font-size: 3.875rem;
+  font-weight: 540;
+  line-height: 1.12;
+  letter-spacing: -0.055em;
 }
 .split-balance-value[data-long='true'] {
-  font-size: 36px;
+  font-size: 2.25rem;
 }
 .split-receipt-line {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 10px;
-  font-size: 12px;
-  margin-top: 12px;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 .split-receipt-line strong {
   color: var(--receipt-ink);
-  font-weight: 500;
+  font-weight: 550;
   flex: 0 0 auto;
   max-width: 65%;
   text-align: right;
 }
 .split-result h3 {
-  font-weight: 500;
-  font-size: 13px;
-  margin-block: 25px 12px;
+  font-weight: 600;
+  margin-block: var(--space-6) var(--space-3);
 }
 .split-result li {
   margin-top: 0;
-  padding-block: 14px;
+  padding-block: var(--space-3);
   border-top: 1px solid color-mix(in srgb, currentColor 19%, transparent);
-  font-size: 13px;
 }
 .split-warning {
-  padding: 12px;
-  margin-top: 16px;
-  border-radius: 10px;
+  padding: var(--space-3);
+  margin-top: var(--space-4);
+  border-radius: var(--radius-control);
   background: var(--color-card);
   color: var(--color-neg);
 }
 .split-copy {
-  margin-top: 15px;
+  margin-top: var(--space-4);
   background: var(--receipt-ink);
   color: var(--receipt);
   width: 100%;
+  min-height: 48px;
   font-weight: 600;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
 }
 .split-copy:enabled:hover {
   opacity: 0.93;
 }
 .split-save {
-  margin-top: 5px;
+  margin-top: var(--space-1);
   width: 100%;
 }
 .split-footnote {
-  margin-top: 2px;
-  font-size: 11px;
+  margin-top: var(--space-1);
+  font-size: var(--type-caption);
   text-align: center;
-}
-.split-empty ~ .split-footnote {
-  margin-top: 26px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .split-result {
-    animation: fade-in 220ms ease-out;
-  }
-}
-@media (max-width: 1190px) {
-  .split-layout {
-    gap: 28px;
-    grid-template-columns: minmax(0, 1fr) 350px;
+    animation: fade-in var(--motion-reveal) ease-out;
   }
 }
 @media (max-width: 760px) {
   .quicksplit-page {
-    padding-block: 28px 42px;
+    width: calc(100% - 32px);
+    padding-block: var(--space-5) var(--space-8);
   }
   .split-intro {
-    margin-bottom: 23px;
+    margin-bottom: var(--space-5);
   }
   .split-intro h1 {
-    font-size: 40px;
-    line-height: 1.05;
+    font-size: clamp(2.25rem, 11vw, 3rem);
   }
   .split-intro h1 span {
     display: block;
   }
   .split-intro p {
-    font-size: 13px;
-    margin-top: 8px;
-    max-width: 35ch;
-    line-height: 1.6;
+    grid-column: 1 / -1;
+    font-size: var(--type-control);
+    margin-top: var(--space-2);
+  }
+  .receipt-friends {
+    width: clamp(88px, 32vw, 148px);
+    grid-row: 1;
+    margin-right: 0;
   }
   .split-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    gap: var(--space-4);
   }
   .split-receipt {
-    padding: 17px 17px 8px;
-    border-radius: 16px;
+    padding: var(--space-3) var(--space-4) var(--space-1);
+    border-radius: var(--space-4);
   }
-  .split-section-heading {
-    min-height: 40px;
-  }
-  .split-section-heading:first-child {
-    margin-bottom: 10px;
+  .split-section-heading,
+  .split-bill-row {
+    margin-bottom: var(--space-1);
   }
   .split-section-heading h2 {
-    font-size: 16px;
+    font-size: 1.0625rem;
   }
-  .split-action,
-  .split-receipt summary {
-    font-size: 12px;
-  }
-  .split-amount-label {
-    padding: 12px 15px;
-    margin-bottom: 3px;
-  }
-  .split-amount-input {
-    font-size: clamp(30px, 10vw, 40px);
+  .split-receipt summary,
+  .split-action {
+    font-size: var(--type-label);
   }
   .split-person {
-    padding-inline: 10px;
-    min-height: 46px;
+    padding-left: var(--space-2);
   }
-  .split-receipt :is(select, input:not(.split-amount-input)) {
-    font-size: 16px;
+  .split-receipt :is(select, input:not(.entry-amount-value input)) {
+    font-size: var(--type-input);
   }
   .split-see-result {
     display: flex;
     align-items: center;
     width: fit-content;
-    min-height: 44px;
-    font-size: 14px;
+    min-height: var(--control-height);
+    font-size: var(--type-control);
   }
   .split-summary {
-    position: static;
-    padding: 22px 24px;
-    border-radius: 16px;
+    --receipt-inset: var(--space-5);
+    position: relative;
+    top: auto;
+    padding: var(--space-5);
   }
   .split-empty h3 {
-    margin-top: 27px;
-    font-size: 39px;
+    margin-top: var(--space-5);
+    font-size: 2.25rem;
   }
   .split-balance-value {
     font-size: clamp(42px, 15vw, 61px);

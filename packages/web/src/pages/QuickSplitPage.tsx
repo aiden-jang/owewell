@@ -118,7 +118,7 @@ export function QuickSplitPage(): ReactNode {
   return (
     <div className="flex-1">
       {user ? <AppHeader /> : <PublicHeader />}
-      <main id="main" tabIndex={-1} className="workspace-width quicksplit-page mx-auto w-full animate-rise">
+      <main id="main" tabIndex={-1} className="quicksplit-page mx-auto w-full animate-rise">
         <SplitIntro signedIn={!!user} />
         <div id="split-bill" className="split-layout">
           <QuickSplitDraftNotice
@@ -190,14 +190,14 @@ export function QuickSplitPage(): ReactNode {
                     placeholder={`Person ${index + 1}`}
                     aria-label={`Person ${index + 1} name`}
                   />
-                  {person.id === effectiveYouId && person.name.trim() && (
+                  {person.id === effectiveYouId && person.name.trim() && person.name.trim() !== 'You' && (
                     <span className="split-you">You</span>
                   )}
                   {people.length > 2 && (
                     <button
                       type="button"
                       onClick={() => removePerson(person.id)}
-                      className="tap grid min-h-11 min-w-11 shrink-0 place-items-center rounded-lg text-muted hover:bg-canvas"
+                      className="icon-button"
                       aria-label={`Remove person ${index + 1}`}
                     >
                       &times;
@@ -288,7 +288,7 @@ export function QuickSplitPage(): ReactNode {
             id="split-summary"
             aria-labelledby="split-summary-title"
             tabIndex={-1}
-            className="split-summary"
+            className="receipt-paper split-summary"
           >
             <header>
               <h2 id="split-summary-title">{transfers ? 'Your split' : 'Split summary'}</h2>
@@ -305,11 +305,7 @@ export function QuickSplitPage(): ReactNode {
               />
             ) : (
               <div className="split-empty">
-                <h3>
-                  The answer
-                  <br />
-                  goes here.
-                </h3>
+                <h3>Who owes what?</h3>
                 <p>
                   {named.length < 2
                     ? 'Add an amount and at least two names. We’ll work out who owes whom.'
@@ -375,12 +371,8 @@ export function QuickSplitPage(): ReactNode {
                       : 'Sign in to save split'}
               </button>
             )}
-            {!user && !loading && !sessionError && (
-              <p className="split-footnote">
-                {grandTotal > 0
-                  ? 'Sign in or create an account to keep this split.'
-                  : 'No account needed to split a bill.'}
-              </p>
+            {!user && !loading && !sessionError && grandTotal > 0 && (
+              <p className="split-footnote">Sign in or create an account to keep this split.</p>
             )}
             {user && (
               <Link to="/" className="split-save">

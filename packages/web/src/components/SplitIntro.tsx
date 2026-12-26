@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ReceiptFriends } from './ReceiptFriends';
 
 export function SplitIntro({ signedIn }: { signedIn: boolean }): ReactNode {
   return (
@@ -12,9 +13,8 @@ export function SplitIntro({ signedIn }: { signedIn: boolean }): ReactNode {
           </>
         )}
       </h1>
-      <p>
-        {signedIn ? 'Work out each person’s share.' : 'Dinner, rent, the suspiciously expensive weekend.'}
-      </p>
+      <p>{signedIn ? 'Work out each person’s share.' : 'No account needed to split a bill.'}</p>
+      {!signedIn && <ReceiptFriends />}
     </header>
   );
 }

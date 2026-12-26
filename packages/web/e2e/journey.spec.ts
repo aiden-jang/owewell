@@ -312,12 +312,21 @@ test('the signed-out calculator keeps both palettes usable', async ({ page }) =>
   });
   await page.goto('/split');
   await expect(page.getByRole('heading', { name: 'Split the bill. Keep the peace.' })).toBeVisible();
+  const reassurance = page.getByText('No account needed to split a bill.', { exact: true });
+  const amount = page.getByLabel('Bill amount');
+  const person = page.getByLabel('Person 2 name');
   for (const theme of ['Light', 'Dark']) {
     await page.getByRole('button', { name: theme, exact: true }).click();
     for (const width of [1280, 390]) {
-      await page.setViewportSize({ width, height: 900 });
+      await page.setViewportSize({ width, height: width === 390 ? 780 : 900 });
       await page.evaluate(() => window.scrollTo(0, 0));
       await expectNoHorizontalOverflow(page);
+      await expect(reassurance).toBeInViewport({ ratio: 1 });
+      const amountHeight = await amount.evaluate(
+        (field) => field.closest('label')?.getBoundingClientRect().height,
+      );
+      expect(amountHeight).toBeGreaterThanOrEqual(44);
+      expect((await person.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       if (process.env.UI_PALETTE_CAPTURE) {
         await page.screenshot({
           path: `../../test-results/visual-review/landing-teal-${theme.toLowerCase()}-${width}.png`,
@@ -329,7 +338,17 @@ test('the signed-out calculator keeps both palettes usable', async ({ page }) =>
   }
   await page.getByRole('button', { name: /Try a \$48 example/ }).click();
   await expect(page.locator('.split-balance')).toContainText(/You’re owed\s*\$32\.00/);
-  await page.getByRole('button', { name: 'Copy summary', exact: true }).click();
+  await expect(page.getByRole('complementary', { name: 'Your split' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  const copy = page.getByRole('button', { name: 'Copy summary', exact: true });
+  await expect(copy).toBeFocused();
+  await expect(copy).toBeInViewport();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(amount).toBeVisible();
+  await expect(amount).toHaveValue('48');
+  await page.setViewportSize({ width: 390, height: 780 });
+  await expect(amount).toBeVisible();
+  await copy.click();
   await expect(page.getByRole('button', { name: 'Split copied' })).toBeVisible();
   const copied = await page.evaluate(() => sessionStorage.getItem('copied-summary'));
   expect(copied).toContain('Sam owes me $16.00');

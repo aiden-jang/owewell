@@ -24,7 +24,7 @@ export function EmptyState({
   const Heading = titleAs;
   return (
     <div
-      className={`empty-state rounded-3xl p-10 text-center ${invite ? 'surface' : 'border border-dashed border-line'}`}
+      className={`empty-state rounded-panel p-6 sm:p-10 text-center ${invite ? 'surface' : 'border border-dashed border-line'}`}
     >
       {invite ? (
         <div className="empty-receipt">

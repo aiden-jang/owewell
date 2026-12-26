@@ -36,13 +36,13 @@ export function QuickSplitTip({
             className={`tap min-h-11 rounded-full border px-2.5 py-1 text-xs font-medium transition active:scale-[0.96] ${
               activeTip === percent
                 ? 'border-accent bg-accent-soft text-accent'
-                : 'border-line bg-field text-muted hover:border-accent hover:text-accent'
+                : 'border-control-line bg-field text-muted hover:border-accent hover:text-accent'
             }`}
           >
             {percent}%
           </button>
         ))}
-        <label className="flex items-center rounded-full border border-line bg-field pl-2.5 text-xs text-muted focus-within:border-accent">
+        <label className="flex items-center rounded-full border border-control-line bg-field pl-2.5 text-xs text-muted focus-within:border-accent">
           <span className="sr-only">Custom tip percentage</span>
           <input
             value={customTip}
@@ -55,7 +55,7 @@ export function QuickSplitTip({
             }}
             placeholder="other"
             inputMode="decimal"
-            className="w-12 bg-transparent py-1 outline-none"
+            className="min-h-11 w-14 bg-transparent py-1"
           />
           <button
             type="button"

@@ -1,5 +1,6 @@
 import { currencySymbol } from '@owewell/shared';
 import { normalizeAmountInput, updateAmountInput } from '../lib/format';
+import { Button } from './Button';
 import { SelectField } from './SelectField';
 import { loginUrl } from '@aidenjang/auth-client';
 import { AUTH_ORIGIN } from '../lib/api';
@@ -7,19 +8,24 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import type { GroupMember } from '../lib/groups';
 
 /** The one field skin. Every form on the site reads it, so a change here lands everywhere. */
-export const inputClass =
-  'w-full rounded-xl border border-line bg-field px-3 py-2.5 outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20';
+export const inputClass = 'field-control w-full';
 
 export function EntryAmount({
   label,
   value,
   onChange,
   caption,
+  inputLabel = label,
+  errorId,
+  required = true,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   caption?: string;
+  inputLabel?: string;
+  errorId?: string | undefined;
+  required?: boolean;
 }): ReactNode {
   return (
     <label className="entry-amount">
@@ -33,10 +39,12 @@ export function EntryAmount({
           placeholder="0.00"
           inputMode="decimal"
           enterKeyHint="next"
-          aria-label="Amount"
-          required
+          aria-label={inputLabel}
+          aria-invalid={!!errorId}
+          aria-describedby={errorId}
+          required={required}
           className="tnum"
-          style={{ fontSize: `clamp(1.125rem, ${120 / Math.max(4, value.length)}cqi, var(--amount-size))` }}
+          style={{ fontSize: `clamp(1.125rem, ${110 / Math.max(4, value.length)}cqi, var(--amount-size))` }}
         />
       </span>
       {caption && (
@@ -147,7 +155,7 @@ export function FormError({ message }: { message: string | null }): ReactNode {
   }, [message]);
   if (!message) return null;
   return (
-    <p ref={errorRef} className="scroll-mb-24 text-sm font-medium text-neg" role="alert">
+    <p ref={errorRef} className="form-error scroll-mb-24 text-sm font-medium text-neg" role="alert">
       {message}
       {message === 'Your sign-in expired. Sign in again, then retry.' && (
         <span className="mt-2 block text-muted">
@@ -179,14 +187,9 @@ export function SubmitButton({
       <span role="status" className="sr-only">
         {submitting ? 'Saving…' : ''}
       </span>
-      <button
-        type="submit"
-        disabled={submitting}
-        aria-busy={submitting}
-        className="btn-gradient w-full rounded-full px-4 py-3 font-semibold transition active:scale-[0.98] disabled:opacity-60"
-      >
+      <Button type="submit" disabled={submitting} aria-busy={submitting}>
         {submitting ? 'Saving…' : children}
-      </button>
+      </Button>
     </div>
   );
 }

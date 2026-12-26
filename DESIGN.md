@@ -6,6 +6,32 @@ the user saves a choice. Instrument Serif sets the page titles. Inter handles co
 ledger figures. Large balances use smaller cents while retaining the full currency string.
 Labels explain the direction of money alongside color.
 
+## Shared design system
+
+Use the semantic colors and sizing in `packages/web/src/index.css`. The shared controls
+and receipt surface live in `design-system.css`. The page styles own their layout.
+
+| Role                    | Use                                                                                                                                                                     |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page and section titles | Instrument Serif for the page title, Inter at 600 for sections. Reserve italic type for the guest introduction.                                                         |
+| Text and numbers        | Inter at 16px for input, 14px for actions, 13px for labels and 12px for captions at default zoom. Use MoneyText for balances and keep cents in the accessible value.    |
+| Spacing and shape       | Use the 4px spacing scale. Corners are 12px on fields and actions, 20px on panels and 24px on sheets. Reserve floating shadows for overlays.                            |
+| Surfaces and borders    | Canvas surrounds paper cards. Use line for dividers and control-line for field edges. The latter has at least 3:1 contrast in each theme.                               |
+| Receipts                | Use receipt-paper with receipt-ink and receipt-muted. Separate amounts with a dashed receipt-rule. The calculator adds a cut edge and two notches around the rule.      |
+| Feedback                | Use the positive and negative colors alongside explicit direction or error text. Press feedback takes 140ms, reveals 220ms and entrances 320ms. Respect reduced motion. |
+
+Use Button for form actions, inputClass for text controls, SelectField for native menus
+and EntryAmount for bill, expense and payment totals. EntryAmount sizes long figures to the form
+and shows one focus ring around the amount. Include visible labels, keyboard focus and a
+44px target for primary controls. Keep native checkboxes inside the participant label.
+CategoryGlyph and the Spending view share the same eight decorative CategoryIcon drawings.
+
+The guest introduction pairs two illustrated receipts with the account-free message.
+Form fields come first in reading order. The stronger receipt surface draws attention to
+the amount owed and Copy summary. Show the You badge when the current person has a different name.
+
+## Screen behavior
+
 Your tabs shows the overall balance above a full-width group directory. The header links to
 Split a bill, and the wordmark returns to Your tabs. A group opens on Activity, with a personal
 balance and the primary action above it. Balances holds suggested transfers
@@ -19,8 +45,8 @@ remaining balance. The group name in the header returns to Activity. Guests see
 category totals and balances without access to individual receipts. The settled recap
 shows the viewer’s share privately and previews the exact text before sharing.
 
-The public calculator starts with the amount, followed by people and the payer. More options
-holds tips and separate payers. Each bill row has its own details and split options.
+The public calculator starts with the amount, followed by people and the payer. Tips sit beside the payer.
+More options holds separate payers and additional items. Each bill row has its own details and split options.
 Wide screens place the result beside the input.
 On phones, a result link jumps from the form to the copy action. The result starts with the viewer’s
 net balance, shows their share separately, and lists every transfer.
