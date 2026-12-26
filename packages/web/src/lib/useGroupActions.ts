@@ -153,9 +153,9 @@ export function useGroupActions(id: string, ledger: GroupLedger, invite: InviteL
   }
 
   // Undo restores the soft-deleted row and its original odd-cent allocation.
-  async function deleteExpense(expenseId: string): Promise<void> {
+  async function deleteExpense(expenseId: string): Promise<boolean> {
     const removed = expenses.find((e) => e.id === expenseId);
-    if (!removed) return;
+    if (!removed) return false;
     const entry: QueuedDelete = {
       clientId: crypto.randomUUID(),
       groupId: id,
@@ -180,15 +180,16 @@ export function useGroupActions(id: string, ledger: GroupLedger, invite: InviteL
       if (!isOffline(err)) {
         if (isConflict(err)) void refreshLedger();
         toast.error(err instanceof Error ? err.message : 'Could not delete that expense.');
-        return;
+        return false;
       }
       if (!enqueueWrite(entry)) {
         toast.error(OUTBOX_STORAGE_ERROR);
-        return;
+        return false;
       }
       refreshPending();
       toast.success(`Deletion queued for ${entry.description}. It syncs when you reconnect.`, undo);
     }
+    return true;
   }
 
   async function toggleArchive(): Promise<void> {

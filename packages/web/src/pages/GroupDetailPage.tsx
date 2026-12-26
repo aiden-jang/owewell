@@ -376,7 +376,11 @@ function GroupDetailContent({ id }: { id: string }): ReactNode {
         viewerId={user?.id}
         locked={settlements.length > 0}
         onCloseDetail={() => setDetailExpenseId(null)}
-        onDelete={deleteExpense}
+        onDelete={async (expenseId) => {
+          if (await deleteExpense(expenseId)) {
+            setDetailExpenseId((current) => (current === expenseId ? null : current));
+          }
+        }}
         onSaved={(saved, message) => {
           toast.success(message);
           showSavedExpense(saved);

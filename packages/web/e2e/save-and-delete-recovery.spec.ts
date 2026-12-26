@@ -189,8 +189,18 @@ test('a queued delete reviews every newer ledger version across a reconnect and 
   await second.getByRole('button', { name: 'Keep expense' }).click();
   await expect.poll(() => queuedKinds(page)).toEqual([]);
   await page.reload();
-  await expect(page.getByRole('button', { name: /Latest dinner, \$96\.00/ })).toBeVisible();
+  await expect(
+    page.getByRole('button', {
+      name: 'Latest dinner Robin paid · Split equally $96.00 Your share $96.00 See details.',
+      exact: true,
+    }),
+  ).toBeVisible();
 });
+
+const dinnerRow = {
+  name: 'Dinner Robin paid · Split equally $40.00 Your share $40.00 See details.',
+  exact: true,
+};
 
 test('Undo cancels a pending delete and restores one already synced by another tab', async ({
   page,
@@ -199,13 +209,16 @@ test('Undo cancels a pending delete and restores one already synced by another t
   const { groupId, path, expense } = await expenseFixture(page);
   const other = await context.newPage();
   await other.goto(`/groups/${groupId}`);
-  await expect(other.getByRole('button', { name: /Dinner, \$40\.00/ })).toBeVisible();
+  await expect(other.getByRole('button', dinnerRow)).toBeVisible();
   await page.route(`**/expenses/${expense.id}?**`, (route) =>
     route.request().method() === 'DELETE' ? route.abort('failed') : route.continue(),
   );
   const undo = page.getByRole('button', { name: 'Undo', exact: true });
+  await page.bringToFront();
+  await page.goto(`/groups/${groupId}`);
   const queueDelete = async () => {
-    const dialog = await openExpense(page, groupId, 'Dinner');
+    await page.getByRole('button', dinnerRow).click();
+    const dialog = page.getByRole('dialog', { name: 'Dinner', exact: true });
     await context.setOffline(true);
     await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect.poll(() => queuedKinds(page)).toEqual(['delete']);
@@ -214,15 +227,18 @@ test('Undo cancels a pending delete and restores one already synced by another t
   await queueDelete();
   await undo.click();
   await expect.poll(() => queuedKinds(page)).toEqual(['restore']);
-  await expect(page.getByRole('button', { name: /Dinner, \$40\.00/ })).toBeVisible();
+  await expect(page.getByRole('button', dinnerRow)).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Dinner', exact: true })).toBeHidden();
   await context.setOffline(false);
   await expect.poll(() => queuedKinds(page)).toEqual([]);
   expect(await readLedger(other, path)).toMatchObject([{ id: expense.id, version: expense.version }]);
 
   await queueDelete();
   await context.setOffline(false);
-  await expect.poll(() => readLedger(other, path)).toEqual([]);
-  await expect.poll(() => queuedKinds(page)).toEqual([]);
+  await Promise.all([
+    expect.poll(() => readLedger(other, path)).toEqual([]),
+    expect.poll(() => queuedKinds(page)).toEqual([]),
+  ]);
   await undo.click();
   await expect
     .poll(() => readLedger(other, path))
@@ -230,6 +246,6 @@ test('Undo cancels a pending delete and restores one already synced by another t
   await page.reload();
   await other.reload();
   for (const tab of [page, other]) {
-    await expect(tab.getByRole('button', { name: /Dinner, \$40\.00/ })).toBeVisible();
+    await expect(tab.getByRole('button', dinnerRow)).toBeVisible();
   }
 });

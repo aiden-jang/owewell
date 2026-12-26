@@ -112,13 +112,20 @@ export function GroupViews({
 }): ReactNode {
   return (
     <nav className="group-views" aria-label="Group views">
-      <Link to={{ search: '' }} aria-current={!showingBalances ? 'page' : undefined}>
+      {/* Windows WebKit skips links during Tab navigation without an explicit tab stop. */}
+      <Link tabIndex={0} to={{ search: '' }} aria-current={!showingBalances ? 'page' : undefined}>
         Activity
       </Link>
-      <Link to={{ search: '?view=balances' }} aria-current={showingBalances ? 'page' : undefined}>
+      <Link
+        tabIndex={0}
+        to={{ search: '?view=balances' }}
+        aria-current={showingBalances ? 'page' : undefined}
+      >
         Balances
       </Link>
-      <Link to={{ search: '?view=spending' }}>Spending</Link>
+      <Link tabIndex={0} to={{ search: '?view=spending' }}>
+        Spending
+      </Link>
       <button type="button" onClick={onOpenMembers}>
         People <span aria-hidden="true">{memberCount}</span>
       </button>
