@@ -159,6 +159,21 @@ describe('editing and sharing a quick split', () => {
     await waitFor(() => expect(screen.getByLabelText('Person 3 name')).toHaveFocus());
   });
 
+  it('keeps focus on the description if it is chosen before the next frame', async () => {
+    const user = await open();
+    const frames: FrameRequestCallback[] = [];
+    const frame = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((run) => frames.push(run));
+    try {
+      await user.click(screen.getByRole('button', { name: '+ Add item' }));
+      const description = screen.getByLabelText('Item 2 description');
+      await user.click(description);
+      act(() => frames.splice(0).forEach((run) => run(0)));
+      expect(description).toHaveFocus();
+    } finally {
+      frame.mockRestore();
+    }
+  });
+
   it('can go from amount to a second name and change the payer in either direction', async () => {
     const user = await open();
     await user.type(screen.getByLabelText('Bill amount'), '35{Enter}');

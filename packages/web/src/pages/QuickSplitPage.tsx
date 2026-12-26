@@ -6,7 +6,7 @@ import { QuickSplitActions } from '../components/QuickSplitActions';
 import { QuickSplitTip } from '../components/QuickSplitTip';
 import { QuickSplitDraftNotice } from '../components/QuickSplitDraftNotice';
 import { SplitIntro } from '../components/SplitIntro';
-import { useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Money } from '@owewell/shared';
 import { useAuth } from '../auth/AuthContext';
@@ -74,14 +74,20 @@ export function QuickSplitPage(): ReactNode {
   const nameById = (id: string): string => labels.get(id) ?? 'Someone';
   const labeledPeople = named.map((person) => ({ ...person, name: nameById(person.id) }));
 
+  // Focus a new field as soon as it mounts. Waiting a frame can steal the next click or keystroke.
+  const focusAfterEdit = useRef<(() => void) | null>(null);
+  useLayoutEffect(() => {
+    const focus = focusAfterEdit.current;
+    focusAfterEdit.current = null;
+    focus?.();
+  }, [items, people]);
+
   function focusPerson(index: number): void {
     billDetails.current?.querySelectorAll<HTMLInputElement>('.split-person input')[index]?.focus();
   }
 
   function focusAmount(index: number): void {
-    requestAnimationFrame(() =>
-      billDetails.current?.querySelectorAll<HTMLInputElement>('.entry-amount input')[index]?.focus(),
-    );
+    billDetails.current?.querySelectorAll<HTMLInputElement>('.entry-amount input')[index]?.focus();
   }
 
   const editableItems = items.filter((item) => !item.generatedTip);
@@ -90,8 +96,8 @@ export function QuickSplitPage(): ReactNode {
     <button
       type="button"
       onClick={() => {
+        focusAfterEdit.current = () => focusAmount(editableItems.length);
         addItem();
-        focusAmount(editableItems.length);
       }}
       disabled={items.length >= QUICK_SPLIT_LIMITS.items}
       className="split-action split-add-item disabled:opacity-50"
@@ -187,8 +193,8 @@ export function QuickSplitPage(): ReactNode {
               <button
                 type="button"
                 onClick={() => {
+                  focusAfterEdit.current = () => focusPerson(people.length);
                   addPerson();
-                  requestAnimationFrame(() => focusPerson(people.length));
                 }}
                 disabled={people.length >= QUICK_SPLIT_LIMITS.people}
                 className="split-action disabled:opacity-50"
@@ -281,7 +287,7 @@ export function QuickSplitPage(): ReactNode {
                   senderField.current?.select();
                 }}
                 onNew={() => {
-                  if (startAnotherBill()) focusAmount(0);
+                  if (startAnotherBill()) focusAfterEdit.current = () => focusAmount(0);
                 }}
               />
             )}
