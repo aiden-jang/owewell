@@ -1,10 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { QuickSplitPage } from './QuickSplitPage';
 import { ConfirmProvider } from '../components/Confirm';
-import { listQuickSplitDrafts } from '../lib/quickSplitDraft';
+import { clearQuickSplitDraft, draftId, listQuickSplitDrafts } from '../lib/quickSplitDraft';
 
 /**
  * Splitting a bill without an account, which is the page that does arithmetic in public.
@@ -70,7 +70,7 @@ const owedLines = () =>
   screen
     .queryAllByRole('listitem')
     .map((li) => li.textContent?.replace(/\s+/g, ' ').trim() ?? '')
-    .filter((t) => t.includes('owes'));
+    .filter((t) => /\bowes?\b/.test(t));
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -147,6 +147,142 @@ it('uses the same distinct names on the receipt and in a copied split', async ()
   expect(await navigator.clipboard.readText()).toContain(debtor + ' owes ' + payer + ' $20.00');
 });
 
+describe('editing and sharing a quick split', () => {
+  it('offers another item immediately and moves focus to new fields', async () => {
+    const user = await open();
+    const addItem = screen.getByRole('button', { name: '+ Add item' });
+    expect(addItem).toBeVisible();
+    await user.click(addItem);
+    await waitFor(() => expect(screen.getByLabelText('Item 2 amount')).toHaveFocus());
+    expect(screen.queryByRole('button', { name: /Try a \$48 example/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add person' }));
+    await waitFor(() => expect(screen.getByLabelText('Person 3 name')).toHaveFocus());
+  });
+
+  it('can go from amount to a second name and change the payer in either direction', async () => {
+    const user = await open();
+    await user.type(screen.getByLabelText('Bill amount'), '35{Enter}');
+    const second = screen.getByLabelText('Person 2 name');
+    expect(second).toHaveFocus();
+    await user.type(second, 'Sam');
+    const shortcut = screen.getByRole('button', { name: 'Set payer to Sam' });
+    const select = screen.getByRole('combobox', { name: 'Who paid?' });
+    await user.click(shortcut);
+    expect(shortcut).toHaveAttribute('aria-pressed', 'true');
+    expect(select).toHaveDisplayValue('Sam');
+    expect(owedLines()).toEqual(['You owe Sam$17.50']);
+    await user.selectOptions(select, 'You');
+    expect(shortcut).toHaveAttribute('aria-pressed', 'false');
+    expect(owedLines()).toEqual(['Sam owes you$17.50']);
+  });
+
+  it('previews the exact clipboard text and can replace the sender placeholder with a name', async () => {
+    const user = await open();
+    await user.click(screen.getByRole('button', { name: /Try a \$48 example/ }));
+    await user.click(screen.getByText('Preview message'));
+    const preview = screen.getByLabelText('Message to copy');
+    expect(preview.textContent).toBe(
+      'Dinner (example) · $48.00\n3 people · $16.00 each\n\nSam owes me $16.00\nJo owes me $16.00',
+    );
+    await user.click(screen.getByRole('button', { name: 'Use my name' }));
+    expect(screen.getByLabelText('Person 1 name')).toHaveFocus();
+    await user.keyboard('Aiden');
+    expect(preview).toHaveTextContent('Sam owes Aiden $16.00');
+    await user.click(screen.getByRole('button', { name: 'Copy summary' }));
+    expect(await navigator.clipboard.readText()).toBe(preview.textContent);
+    await user.click(screen.getByRole('button', { name: 'Set payer to Jo' }));
+    expect(screen.getByRole('button', { name: 'Copy summary' })).toBeEnabled();
+    expect(preview).toHaveTextContent('Aiden owes Jo $16.00');
+  });
+
+  it('skips blank lines and never promises equal shares when a cent is left over', async () => {
+    const user = await open();
+    await namePeople(user, 'Sam', 'Sam', 'Sam (1)');
+    const description = screen.getByLabelText('Item 1 description');
+    await user.click(screen.getByText('Details & split options'));
+    await user.type(description, 'Not a charge');
+    await user.click(screen.getByRole('button', { name: '+ Add item' }));
+    await fillItem(user, 2, 'Snacks', '10');
+    const options = within(screen.getByRole('combobox', { name: 'Who paid?' })).getAllByRole('option');
+    expect(new Set(options.map((option) => option.textContent)).size).toBe(3);
+    await user.click(screen.getByText('Preview message'));
+    const preview = screen.getByLabelText('Message to copy');
+    expect(preview).toHaveTextContent('Snacks · $10.00');
+    expect(preview).not.toHaveTextContent('each');
+    for (const option of options) expect(preview).toHaveTextContent(option.textContent!);
+  });
+
+  it('keeps the just-copied draft when starting another bill and restores its payer', async () => {
+    const user = await open();
+    await user.click(screen.getByRole('button', { name: /Try a \$48 example/ }));
+    await user.click(screen.getByRole('button', { name: 'Set payer to Sam' }));
+    await user.click(screen.getByRole('button', { name: 'Copy summary' }));
+    await user.click(screen.getByRole('button', { name: 'Start another bill' }));
+    await waitFor(() => expect(screen.getByLabelText('Bill amount')).toHaveFocus());
+    expect(screen.getByLabelText('Bill amount')).toHaveValue('');
+    expect(screen.queryByText('Split copied')).not.toBeInTheDocument();
+    const picker = screen.getByLabelText('Open another saved draft');
+    await user.selectOptions(picker, within(picker).getByRole('option', { name: /Dinner/ }));
+    expect(screen.getByLabelText('Bill amount')).toHaveValue('48');
+    expect(screen.getByRole('combobox', { name: 'Who paid?' })).toHaveDisplayValue('Sam');
+    expect(screen.getByRole('button', { name: 'Copy summary' })).toBeEnabled();
+  });
+
+  it('keeps a recoverable copy when another tab removed the last saved revision', async () => {
+    const user = await open();
+    await user.click(screen.getByRole('button', { name: /Try a \$48 example/ }));
+    await act(async () => {
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    const [draft] = listQuickSplitDrafts();
+    clearQuickSplitDraft(draftId(draft!));
+    await user.click(screen.getByRole('button', { name: 'Start another bill' }));
+    expect(listQuickSplitDrafts()).toHaveLength(1);
+    expect(screen.getByLabelText('Open another saved draft')).toBeVisible();
+  });
+
+  it('shows the whole bill including tips in the draft picker', async () => {
+    const user = await open();
+    await user.click(screen.getByRole('button', { name: /Try a \$48 example/ }));
+    await user.click(screen.getByText('Add a tip', { exact: true }));
+    await user.click(screen.getByRole('button', { name: '20%' }));
+    await user.click(screen.getByRole('button', { name: 'Start another bill' }));
+    expect(screen.getByRole('option', { name: /Dinner.*\$57\.60/ })).toBeInTheDocument();
+  });
+
+  it('offers a manual copy and clears the warning on a successful retry', async () => {
+    const user = await open();
+    await user.click(screen.getByRole('button', { name: /Try a \$48 example/ }));
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('Blocked'));
+    try {
+      await user.click(screen.getByRole('button', { name: 'Copy summary' }));
+      expect(screen.getByRole('alert')).toHaveTextContent('copy it manually');
+      const preview = screen.getByRole('region', { name: 'Message to copy' });
+      expect(preview).toBeVisible();
+      await user.click(screen.getByRole('button', { name: 'Copy summary' }));
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(await navigator.clipboard.readText()).toBe(preview.textContent);
+    } finally {
+      write.mockRestore();
+    }
+  });
+
+  it('keeps the current bill open when a new draft cannot be preserved', async () => {
+    const user = await open();
+    const blocked = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('Blocked');
+    });
+    try {
+      await user.click(screen.getByRole('button', { name: /Try a \$48 example/ }));
+      await user.click(screen.getByRole('button', { name: 'Start another bill' }));
+      expect(screen.getByRole('alert')).toHaveTextContent('couldn’t keep');
+      expect(screen.getByLabelText('Bill amount')).toHaveValue('48');
+    } finally {
+      blocked.mockRestore();
+    }
+  });
+});
+
 describe('the split itself', () => {
   it('keeps an editable bill when leaving to authenticate', async () => {
     const user = await open();
@@ -208,8 +344,8 @@ describe('the split itself', () => {
     await user.click(screen.getByRole('button', { name: /Try a \$48 example/ }));
     expect(screen.getByLabelText('Item 1 description')).toHaveValue('Dinner (example)');
     expect(owedLines()).toEqual(['Sam owes you$16.00', 'Jo owes you$16.00']);
-    expect(screen.getByText('You’re owed').parentElement).toHaveTextContent('$32.00');
     const receipt = within(screen.getByRole('complementary', { name: 'Your split' }));
+    expect(receipt.getByText('You’re owed').parentElement).toHaveTextContent('$32.00');
     expect(receipt.getByText('Your share').closest('p')).toHaveTextContent('$16.00');
     expect(receipt.getByText('Bill total').closest('p')).toHaveTextContent('$48.00');
     expect(receipt.getByText('Split between').closest('p')).toHaveTextContent('3 people');
@@ -244,7 +380,8 @@ describe('the split itself', () => {
 
     // Alice paid and is owed, so she is absent from the transfers above.
     expect(owedLines().join(' ')).not.toContain('Alice owes');
-    const share = screen.getByText('Your share').closest('p')!;
+    const receipt = within(screen.getByRole('complementary', { name: 'Your split' }));
+    const share = receipt.getByText('Your share').closest('p')!;
     expect(share).toHaveTextContent('$20.00');
   });
 
@@ -444,9 +581,12 @@ describe('who paid for which line', () => {
         youId: 'alice',
       }),
     );
-    await open();
+    const user = await open();
 
     expect(owedLines()).toEqual(['Bob owes Alice$30.00']);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Who paid?' }), 'Bob');
+    expect(screen.getByLabelText('Item 1 paid by')).toHaveDisplayValue('Bob');
+    expect(owedLines()).toEqual(['Alice owes Bob$30.00']);
   });
 
   it('moves the debt when a different person covers a line', async () => {

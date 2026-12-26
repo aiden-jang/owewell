@@ -1,5 +1,5 @@
 import { SelectField } from './SelectField';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Money, dollarsToCents } from '@owewell/shared';
 import { QUICK_SPLIT_LIMITS, type SplitMethod } from '@owewell/core';
 import type { DraftItem as Item, DraftPerson as Person } from '../lib/quickSplitDraft';
@@ -11,6 +11,8 @@ interface QuickSplitItemRowProps {
   item: Item;
   index: number;
   itemCount: number;
+  addItemAction?: ReactNode;
+  onNext?: (() => void) | undefined;
   /** Everyone with a name, which is who an item can be assigned to. */
   named: Person[];
   splitPayers: boolean;
@@ -77,6 +79,8 @@ export default function QuickSplitItemRow({
   item,
   index,
   itemCount,
+  addItemAction,
+  onNext,
   named,
   splitPayers,
   effectivePayerId,
@@ -100,6 +104,7 @@ export default function QuickSplitItemRow({
         value={item.amount}
         onChange={(amount) => onUpdate(item.id, { amount })}
         errorId={amountError ? `amount-error-${item.id}` : undefined}
+        onNext={onNext}
         required={false}
       />
       {amountError && (
@@ -107,6 +112,7 @@ export default function QuickSplitItemRow({
           {amountError}
         </p>
       )}
+      {addItemAction}
       <details
         className="split-item-options"
         open={expanded || splitPayers}
@@ -152,7 +158,7 @@ export default function QuickSplitItemRow({
           <div className="flex items-center gap-2 text-sm text-muted">
             <span>paid by</span>
             <SelectField
-              value={item.payerId || effectivePayerId}
+              value={named.some((p) => p.id === item.payerId) ? item.payerId : effectivePayerId}
               onChange={(e) => onUpdate(item.id, { payerId: e.target.value })}
               aria-label={`Item ${index + 1} paid by`}
               wrapperClassName="flex-1"

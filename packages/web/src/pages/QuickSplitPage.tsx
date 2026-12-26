@@ -1,12 +1,14 @@
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useQuickSplitDraft } from '../lib/useQuickSplitDraft';
-import { QuickSplitResult } from '../components/QuickSplitResult';
+import { QuickSplitLink, QuickSplitResult } from '../components/QuickSplitResult';
+import { QuickSplitPeople } from '../components/QuickSplitPeople';
+import { QuickSplitActions } from '../components/QuickSplitActions';
 import { QuickSplitTip } from '../components/QuickSplitTip';
 import { QuickSplitDraftNotice } from '../components/QuickSplitDraftNotice';
 import { SplitIntro } from '../components/SplitIntro';
 import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Money, participantLabels } from '@owewell/shared';
+import { Money } from '@owewell/shared';
 import { useAuth } from '../auth/AuthContext';
 import { PublicHeader } from '../components/PublicHeader';
 import { QUICK_SPLIT_LIMITS } from '@owewell/core';
@@ -14,13 +16,12 @@ import { useSaveQuickSplit } from '../lib/useSaveQuickSplit';
 import { computeQuickSplit } from '../lib/quickSplitResult';
 import { AppHeader } from '../components/AppHeader';
 import QuickSplitItemRow from '../components/QuickSplitItemRow';
-import { useShareAction } from '../lib/useShareAction';
+import { splitLabels, splitMessage } from '../lib/quickSplitMessage';
 import { inputClass } from '../components/FormFields';
 import { SelectField } from '../components/SelectField';
 import { SessionNotice } from '../components/SessionNotice';
 import { useConfirm } from '../components/Confirm';
 import { Icon } from '../components/Icon';
-import { Avatar } from '../components/Avatar';
 import { ReceiptFace } from '../components/ReceiptFace';
 
 export function QuickSplitPage(): ReactNode {
@@ -47,6 +48,7 @@ export function QuickSplitPage(): ReactNode {
     restoreDraft,
     persistDraft,
     startFresh,
+    startAnotherBill,
     finishDraft,
     updatePerson,
     addPerson,
@@ -63,44 +65,40 @@ export function QuickSplitPage(): ReactNode {
     tryExample,
   } = useQuickSplitDraft(user?.id);
   const { saving, save } = useSaveQuickSplit(setError, persistDraft, finishDraft);
-  const { status: shareStatus, share } = useShareAction(setError);
-
-  const { named, effectivePayerId, effectiveYouId, transfers, grandTotal, yourShareCents } =
-    computeQuickSplit({ people, items, payerId, youId, splitPayers });
+  const senderField = useRef<HTMLInputElement>(null);
+  const result = computeQuickSplit({ people, items, payerId, youId, splitPayers });
+  const { named, effectivePayerId, effectiveYouId, grandTotal, transfers } = result;
   const itemCount = items.filter((item) => item.amount.trim()).length;
   const overItemLimit = itemCount > QUICK_SPLIT_LIMITS.items;
-
-  const labels = participantLabels(
-    named.map(({ id, name }, index) => ({
-      userId: id,
-      displayName: name.trim() === 'You' && id !== effectiveYouId ? 'Person ' + (index + 1) : name.trim(),
-    })),
-  );
+  const labels = splitLabels(named, effectiveYouId);
   const nameById = (id: string): string => labels.get(id) ?? 'Someone';
-  const labeledPeople = named.map((p) => ({ ...p, name: nameById(p.id) }));
+  const labeledPeople = named.map((person) => ({ ...person, name: nameById(person.id) }));
 
-  function summaryText(): string {
-    const title = items.find((i) => i.description.trim())?.description.trim() ?? 'Split';
-    const lines = [`${title} · ${Money.fromCents(grandTotal).format()}`, ''];
-    for (const t of transfers ?? []) {
-      const from = nameById(t.fromUserId);
-      const to = nameById(t.toUserId);
-      lines.push(
-        `${from === 'You' ? 'I owe' : from + ' owes'} ${to === 'You' ? 'me' : to} ${Money.fromCents(t.amountCents).format()}`,
-      );
-    }
-    if (transfers?.length === 0) lines.push('All settled up. Nobody owes anybody.');
-    return lines.join('\n');
+  function focusPerson(index: number): void {
+    billDetails.current?.querySelectorAll<HTMLInputElement>('.split-person input')[index]?.focus();
   }
 
-  function shareSummary(): void {
-    void share({
-      title: 'owewell split',
-      text: summaryText(),
-      failureMessage: 'Couldn’t copy the split. Try again in a moment.',
-      copyOnly: true,
-    });
+  function focusAmount(index: number): void {
+    requestAnimationFrame(() =>
+      billDetails.current?.querySelectorAll<HTMLInputElement>('.entry-amount input')[index]?.focus(),
+    );
   }
+
+  const editableItems = items.filter((item) => !item.generatedTip);
+  const firstUnnamed = people.findIndex((person) => !person.name.trim());
+  const addItemAction = (
+    <button
+      type="button"
+      onClick={() => {
+        addItem();
+        focusAmount(editableItems.length);
+      }}
+      disabled={items.length >= QUICK_SPLIT_LIMITS.items}
+      className="split-action split-add-item disabled:opacity-50"
+    >
+      + Add item
+    </button>
+  );
 
   async function confirmStartFresh(): Promise<void> {
     const discard = await confirm({
@@ -160,6 +158,10 @@ export function QuickSplitPage(): ReactNode {
                   item={item}
                   index={index}
                   itemCount={items.length}
+                  addItemAction={item === editableItems.at(-1) ? addItemAction : null}
+                  onNext={
+                    items.length === 1 && firstUnnamed !== -1 ? () => focusPerson(firstUnnamed) : undefined
+                  }
                   named={labeledPeople}
                   splitPayers={splitPayers}
                   effectivePayerId={effectivePayerId}
@@ -169,68 +171,30 @@ export function QuickSplitPage(): ReactNode {
                 />
               ))}
             </div>
-            <div className="split-section-heading">
-              <h2>Who’s splitting?</h2>
-              {named.length >= 2 && <span>{named.length} people</span>}
-            </div>
-            <div className="split-people">
-              {people.map((person, index) => (
-                <div key={person.id} className="split-person">
-                  {person.name.trim() ? (
-                    <Avatar name={person.name} size="sm" />
-                  ) : (
-                    <span className="split-person-placeholder">
-                      <Icon name="users" size={15} />
-                    </span>
-                  )}
-                  <input
-                    maxLength={QUICK_SPLIT_LIMITS.name}
-                    value={person.name}
-                    onChange={(e) => updatePerson(person.id, { name: e.target.value })}
-                    placeholder={`Person ${index + 1}`}
-                    aria-label={`Person ${index + 1} name`}
-                  />
-                  {person.id === effectiveYouId && person.name.trim() && person.name.trim() !== 'You' && (
-                    <span className="split-you">You</span>
-                  )}
-                  {people.length > 2 && (
-                    <button
-                      type="button"
-                      onClick={() => removePerson(person.id)}
-                      className="icon-button"
-                      aria-label={`Remove person ${index + 1}`}
-                    >
-                      &times;
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={addPerson}
-              disabled={people.length >= QUICK_SPLIT_LIMITS.people}
-              className="split-action disabled:opacity-50"
-            >
-              <Icon name="plus" size={16} /> Add person
-            </button>
-
-            <div className="split-payer-row">
-              <label className="block min-w-0 text-sm">
-                <span className="mb-1 block text-xs font-medium text-muted">Who paid?</span>
-                <SelectField
-                  value={effectivePayerId}
-                  onChange={(event) => setPayerId(event.target.value)}
-                  className={inputClass}
-                  aria-label="Who paid?"
-                >
-                  {named.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {nameById(person.id)}
-                    </option>
-                  ))}
-                </SelectField>
-              </label>
+            <QuickSplitPeople
+              people={people}
+              named={named}
+              payerId={effectivePayerId}
+              youId={effectiveYouId}
+              splitPayers={splitPayers}
+              nameById={nameById}
+              onPayer={setPayerId}
+              onName={(id, name) => updatePerson(id, { name })}
+              onRemove={removePerson}
+              senderRef={senderField}
+            />
+            <div className="split-person-tools">
+              <button
+                type="button"
+                onClick={() => {
+                  addPerson();
+                  requestAnimationFrame(() => focusPerson(people.length));
+                }}
+                disabled={people.length >= QUICK_SPLIT_LIMITS.people}
+                className="split-action disabled:opacity-50"
+              >
+                <Icon name="plus" size={16} /> Add person
+              </button>
               <QuickSplitTip
                 generatedTipTotal={generatedTipTotal}
                 activeTip={activeTip}
@@ -240,6 +204,7 @@ export function QuickSplitPage(): ReactNode {
                 clearGeneratedTip={clearGeneratedTip}
               />
             </div>
+            {result.transfers && <QuickSplitLink result={result} />}
             <details className="split-tools" open={splitPayers}>
               <summary>More options</summary>
               <details>
@@ -260,14 +225,6 @@ export function QuickSplitPage(): ReactNode {
                 </label>
               </details>
               <div className="flex flex-wrap items-center gap-4">
-                <button
-                  type="button"
-                  onClick={addItem}
-                  disabled={items.length >= QUICK_SPLIT_LIMITS.items}
-                  className="split-action disabled:opacity-50"
-                >
-                  + Add item
-                </button>
                 <label className="tap flex items-center gap-2 text-sm text-muted">
                   <input
                     type="checkbox"
@@ -278,11 +235,6 @@ export function QuickSplitPage(): ReactNode {
                 </label>
               </div>
             </details>
-            {transfers && (
-              <a href="#split-summary" className="split-see-result tap font-semibold text-accent">
-                See split and copy summary ↓
-              </a>
-            )}
           </fieldset>
           <aside
             id="split-summary"
@@ -294,15 +246,8 @@ export function QuickSplitPage(): ReactNode {
               <h2 id="split-summary-title">{transfers ? 'Your split' : 'Split summary'}</h2>
               <ReceiptFace />
             </header>
-            {transfers ? (
-              <QuickSplitResult
-                transfers={transfers}
-                yourId={effectiveYouId}
-                yourShareCents={yourShareCents}
-                nameById={nameById}
-                grandTotal={grandTotal}
-                personCount={named.length}
-              />
+            {result.transfers ? (
+              <QuickSplitResult result={result} nameById={nameById} />
             ) : (
               <div className="split-empty">
                 <h3>Who owes what?</h3>
@@ -326,23 +271,19 @@ export function QuickSplitPage(): ReactNode {
                 {error}
               </p>
             )}
-            {transfers && (
-              <button
-                type="button"
-                onClick={shareSummary}
-                disabled={shareStatus !== null}
-                aria-live="polite"
-                className="split-copy disabled:cursor-default disabled:opacity-70"
-              >
-                <Icon name={shareStatus === 'copied' ? 'check' : 'copy'} size={17} />
-                {shareStatus === 'sharing'
-                  ? 'Copying…'
-                  : shareStatus === 'shared'
-                    ? 'Split shared'
-                    : shareStatus === 'copied'
-                      ? 'Split copied'
-                      : 'Copy summary'}
-              </button>
+            {result.transfers && (
+              <QuickSplitActions
+                text={splitMessage(result, items, nameById)}
+                saving={saving}
+                useSenderName={nameById(effectiveYouId) === 'You'}
+                onName={() => {
+                  senderField.current?.focus();
+                  senderField.current?.select();
+                }}
+                onNew={() => {
+                  if (startAnotherBill()) focusAmount(0);
+                }}
+              />
             )}
             <SessionNotice />
             <div role="status">

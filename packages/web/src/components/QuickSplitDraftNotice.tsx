@@ -6,11 +6,15 @@ import { SelectField } from './SelectField';
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'medium' });
 
 function labelFor(draft: QuickSplitDraft): string {
-  const firstItem = draft.items.find((item) => item.description.trim() || item.amount.trim());
-  const name = firstItem?.description.trim() || 'Untitled bill';
+  const name =
+    draft.items.find((item) => !item.generatedTip && item.description.trim())?.description.trim() ||
+    'Untitled bill';
   let amount = '';
   try {
-    if (firstItem?.amount.trim()) amount = ` · ${Money.fromCents(dollarsToCents(firstItem.amount)).format()}`;
+    const cents = draft.items.filter((item) => item.amount.trim()).map((item) => dollarsToCents(item.amount));
+    if (cents.length && cents.every((value) => value > 0)) {
+      amount = ' · ' + Money.fromCents(cents.reduce((sum, value) => sum + value, 0)).format();
+    }
   } catch {
     // An unfinished amount is still recoverable.
   }
@@ -37,11 +41,7 @@ export function QuickSplitDraftNotice({
         <span className="font-semibold text-ink">
           {restored ? 'Your split is back.' : 'You have a saved split.'}
         </span>{' '}
-        <span className="text-muted">
-          {otherDrafts.length
-            ? 'Other drafts are saved on this device.'
-            : 'We kept this draft on this device.'}
-        </span>
+        {restored && <span className="text-muted">We kept this draft on this device.</span>}
       </span>
       {restored && (
         <button

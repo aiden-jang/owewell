@@ -1,7 +1,8 @@
 # owewell
 
 [Split a bill](https://owewell.aidenjang.com) without an account. Add the people at the table,
-enter who paid for each item, include a tip and copy the result to your group chat.
+choose who paid, add a tip and preview the message before copying it to your group chat.
+Start another bill to keep the current one in the draft picker on this device.
 
 Sign in to keep a running tab for a trip, a household or a group of friends.
 

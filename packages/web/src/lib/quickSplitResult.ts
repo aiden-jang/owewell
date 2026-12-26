@@ -5,25 +5,25 @@ import { serverValue } from './splitValues';
 
 // Incomplete input is normal while typing; return no preview until it can be calculated.
 
-export interface QuickSplitResult {
-  /** A short list of transfers that settles it, or null until at least one item has a usable amount. */
-  transfers: Transfer[] | null;
-  /** Everything entered so far, in cents. */
+interface Bill {
   grandTotal: number;
-  /**
-   * What it cost the person holding the phone.
-   *
-   * The transfer list can never show this: it only names people who owe somebody, so whoever paid
-   * is absent from it entirely and the one number they came for is left to be worked out by hand.
-   */
-  yourShareCents: number | null;
-  /** Everyone's share, so a caller can read the shape of the split. */
-  sharesByPerson: Record<string, number> | null;
-  /** Resolved from the selection, falling back to the first named person. */
   effectivePayerId: string;
   effectiveYouId: string;
-  /** People with a name — the only ones who can be in a split. */
   named: DraftPerson[];
+}
+
+export interface CalculatedSplit extends Bill {
+  transfers: Transfer[];
+  yourShareCents: number;
+  yourNetCents: number;
+  sharesByPerson: Record<string, number>;
+}
+
+interface IncompleteSplit extends Bill {
+  transfers: null;
+  yourShareCents: null;
+  yourNetCents: null;
+  sharesByPerson: null;
 }
 
 export function computeQuickSplit(input: {
@@ -32,7 +32,7 @@ export function computeQuickSplit(input: {
   payerId: string;
   youId: string;
   splitPayers: boolean;
-}): QuickSplitResult {
+}): CalculatedSplit | IncompleteSplit {
   const { people, items, payerId, youId, splitPayers } = input;
   const named = people.filter((p) => p.name.trim());
 
@@ -44,10 +44,11 @@ export function computeQuickSplit(input: {
   const effectiveYouId =
     youId && named.some((p) => p.id === youId) ? youId : (named[0]?.id ?? people[0]?.id ?? '');
 
-  const empty: QuickSplitResult = {
+  const empty: IncompleteSplit = {
     transfers: null,
     grandTotal: 0,
     yourShareCents: null,
+    yourNetCents: null,
     sharesByPerson: null,
     effectivePayerId,
     effectiveYouId,
@@ -97,13 +98,15 @@ export function computeQuickSplit(input: {
     if (!any || named.length < 2) return { ...empty, grandTotal };
 
     // Net each person, then derive the settlement transfers — the same math the saved group shows.
+    const yourShareCents = owed[effectiveYouId] ?? 0;
     const transfers = simplifyDebts(
       named.map((p) => ({ userId: p.id, netCents: (paid[p.id] ?? 0) - (owed[p.id] ?? 0) })),
     );
     return {
       transfers,
       grandTotal,
-      yourShareCents: owed[effectiveYouId] ?? null,
+      yourShareCents,
+      yourNetCents: (paid[effectiveYouId] ?? 0) - yourShareCents,
       sharesByPerson: owed,
       effectivePayerId,
       effectiveYouId,

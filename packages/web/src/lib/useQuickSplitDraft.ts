@@ -81,10 +81,12 @@ export function useQuickSplitDraft(ownerId?: string) {
     if (!previous || previous === draft) return;
     const meaningful =
       draft.people.length > 2 ||
+      draft.items.length > 1 ||
+      draft.splitPayers ||
       draft.people.some(
         (person, index) => person.name.trim() && !(index === 0 && person.name.trim() === 'You'),
       ) ||
-      draft.items.some((item) => item.description.trim() || item.amount.trim());
+      draft.items.some((item) => item.description.trim() || item.amount.trim() || item.method !== 'EQUAL');
     if (!meaningful) {
       discardDraft();
       observedDraft.current = draft;
@@ -128,6 +130,20 @@ export function useQuickSplitDraft(ownerId?: string) {
 
   function startFresh(): void {
     discardDraft();
+    resetBill();
+  }
+
+  function startAnotherBill(): boolean {
+    if (!persistDraft(draft)) {
+      setError('This browser couldn’t keep your current bill. Copy the summary before leaving this page.');
+      return false;
+    }
+    loadDraft(null);
+    resetBill();
+    return true;
+  }
+
+  function resetBill(): void {
     setPeople([newPerson('You'), newPerson('')]);
     setItems([newItem()]);
     setPayerId('');
@@ -243,7 +259,10 @@ export function useQuickSplitDraft(ownerId?: string) {
     people.length === 2 &&
     people[0]?.name === 'You' &&
     !people[1]?.name &&
-    items.every((item) => !item.amount && !item.description);
+    !splitPayers &&
+    !activeTip &&
+    items.length === 1 &&
+    items.every((item) => !item.amount && !item.description && item.method === 'EQUAL');
   function tryExample(): void {
     const payer = newPerson('You');
     const guests = [payer, newPerson('Sam'), newPerson('Jo')];
@@ -273,6 +292,7 @@ export function useQuickSplitDraft(ownerId?: string) {
     restoreDraft,
     persistDraft,
     startFresh,
+    startAnotherBill,
     finishDraft,
     updatePerson,
     addPerson,

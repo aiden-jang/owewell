@@ -19,12 +19,10 @@ export function useQuickSplitRecovery(ownerId?: string) {
   const [initialDraft] = useState(() => preferredQuickSplitDraft(savedDrafts));
   const revision = useRef(initialDraft ? draftId(initialDraft) : null);
   const observedDraft = useRef<QuickSplitInput | null>(null);
-  const lastWrite = useRef<{ draft: QuickSplitInput; revision: string } | null>(null);
 
   const persistDraft = useCallback((draft: QuickSplitInput): string | null => {
-    if (lastWrite.current?.draft === draft) return lastWrite.current.revision;
+    // Another tab may have removed the revision since the last autosave.
     const saved = writeQuickSplitDraft(draft, revision.current);
-    if (saved) lastWrite.current = { draft, revision: saved };
     if (saved && saved !== revision.current) {
       revision.current = saved;
       selectQuickSplitDraft(saved);
@@ -35,7 +33,6 @@ export function useQuickSplitRecovery(ownerId?: string) {
 
   const loadDraft = useCallback((next: QuickSplitDraft | null): void => {
     observedDraft.current = null;
-    lastWrite.current = null;
     revision.current = next ? draftId(next) : null;
     selectQuickSplitDraft(revision.current);
     setSavedDrafts(listQuickSplitDrafts());

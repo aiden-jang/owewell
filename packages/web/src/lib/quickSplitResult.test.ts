@@ -45,6 +45,8 @@ describe('an ordinary split', () => {
   it('tells the payer their own share, which the transfer list cannot', () => {
     // Alice paid all $30 and appears in no transfer, so this is the only place her $10 shows up.
     expect(run().yourShareCents).toBe(1_000);
+    expect(run().yourNetCents).toBe(2_000);
+    expect(run({ youId: 'b' }).yourNetCents).toBe(-1_000);
   });
 
   it('adds up to the total, odd cent included', () => {
@@ -99,6 +101,22 @@ describe('who counts as the payer', () => {
     });
     // Bob fronted it, so everyone owes Bob.
     expect(r.transfers?.every((t) => t.toUserId === 'b')).toBe(true);
+  });
+
+  it('shows an exact net for each participant across multiple payers and odd cents', () => {
+    const items = [item({ amount: '20.01' }), item({ id: 'second', amount: '10.02', payerId: 'b' })];
+    for (const youId of ['a', 'b', 'c']) {
+      const result = run({ items, youId, splitPayers: true });
+      const paid = youId === 'a' ? 2001 : youId === 'b' ? 1002 : 0;
+      expect(result.yourShareCents).toBe(result.sharesByPerson?.[youId]);
+      expect(result.yourNetCents).toBe(paid - result.yourShareCents!);
+      const net = result.transfers?.reduce(
+        (value, t) =>
+          value + (t.toUserId === youId ? t.amountCents : t.fromUserId === youId ? -t.amountCents : 0),
+        0,
+      );
+      expect(result.yourNetCents).toBe(net);
+    }
   });
 
   it('ignores a per-item payer who is no longer in the split', () => {

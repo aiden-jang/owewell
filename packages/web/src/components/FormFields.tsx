@@ -17,6 +17,7 @@ export function EntryAmount({
   caption,
   inputLabel = label,
   errorId,
+  onNext,
   required = true,
 }: {
   label: string;
@@ -25,6 +26,7 @@ export function EntryAmount({
   caption?: string;
   inputLabel?: string;
   errorId?: string | undefined;
+  onNext?: (() => void) | undefined;
   required?: boolean;
 }): ReactNode {
   return (
@@ -39,6 +41,12 @@ export function EntryAmount({
           placeholder="0.00"
           inputMode="decimal"
           enterKeyHint="next"
+          onKeyDown={(event) => {
+            if (onNext && event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              onNext();
+            }
+          }}
           aria-label={inputLabel}
           aria-invalid={!!errorId}
           aria-describedby={errorId}

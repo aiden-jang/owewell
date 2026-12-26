@@ -45,11 +45,25 @@ remaining balance. The group name in the header returns to Activity. Guests see
 category totals and balances without access to individual receipts. The settled recap
 shows the viewer’s share privately and previews the exact text before sharing.
 
-The public calculator starts with the amount, followed by people and the payer. Tips sit beside the payer.
-More options holds separate payers and additional items. Each bill row has its own details and split options.
-Wide screens place the result beside the input.
-On phones, a result link jumps from the form to the copy action. The result starts with the viewer’s
-net balance, shows their share separately, and lists every transfer.
+The public calculator starts with the amount. Enter advances to the first unnamed person
+on a single bill. Add item sits beside the split options, and Add person sits beside the tip
+control. Both actions focus the new field. A participant’s Set payer button and the native
+payer menu update the same choice. With separate payers enabled under More options, the menu
+sets the default and each item can override it.
+
+Wide screens place the receipt beside the form. On phones, an inline summary shows the personal
+share and net balance without covering the fields. View split moves focus to the full receipt.
+Copy summary comes first in the receipt’s tab order.
+
+Preview message shows the exact text that Copy summary places on the clipboard. Each amount
+comes from the calculated shares and transfers. A per-person figure appears only when all
+shares match to the cent. Duplicate names carry the same suffixes on the form, receipt and
+message. When the sender is still named You, the message uses I and me. Use my name selects
+the sender’s name for editing. Clipboard failure opens the preview for manual copying.
+
+Start another bill keeps the current bill in the device’s draft picker and opens a blank bill.
+If the browser cannot keep a copy, the current bill stays open. Starting fresh from a restored
+draft still requires confirmation to discard it. The picker includes tips in bill totals.
 
 Humor belongs in the introduction, not amounts, validation, payments or destructive decisions.
 The split math, rounding, saved drafts, offline queue, group membership and shared Accounts
@@ -72,9 +86,8 @@ The calculator leads each bill row with its amount. Descriptions and split metho
 a native keyboard-accessible disclosure; existing described, itemized or unequal drafts expose
 their details automatically. Results emphasize the visitor’s own share before payment transfers.
 
-Payer selection is one labeled Who paid? control. Tips are an optional disclosure. Inline amount
-errors explain valid positive amounts before saving. Copy summary is the primary result action;
-saving stays secondary. Blank calculators explain what is needed to produce an answer.
+Tips are an optional disclosure. Inline amount errors explain valid positive amounts before
+saving. Blank calculators explain what is needed to produce an answer.
 
 Expense entry shows the viewer’s share beneath the total and puts the payer, split method and people
 before category choices. Category, date and note share a disclosure for total expenses,
